@@ -2,21 +2,6 @@
 $medium-tooltip-breakpoint: 900px;
 $large-tooltip-breakpoint: 1100px;
 
-body.is-dark .rich-tooltip-table .p-icon--status-queued-small {
-  @include vf-icon-status-small($colors--light-theme--icon);
-}
-
-.rich-tooltip-table .p-icon--status-queued-small {
-  @include vf-icon-status-small($colors--dark-theme--icon);
-}
-
-// ResourceIcon's DsIcon-rendered icons (e.g. network, cluster-link) use
-// fill: currentColor, so recolor via `color` instead of the vanilla
-// background-image mixins used for the still-vanilla resource icons above.
-.rich-tooltip-table .resource-link .ds.icon {
-  color: var(--color-icon);
-}
-
 .p-tooltip__message:has(.rich-tooltip-table) {
   padding-right: 0;
 }
@@ -41,6 +26,12 @@ body.is-dark .rich-tooltip-table .p-icon--status-queued-small {
       }
 
       > span.p-chip__value {
+        color: $colors--dark-theme--text-default;
+      }
+
+      // DsIcon icons use fill: currentColor. --color-icon is resolved at the
+      // page level, so set the colour explicitly to match the chip theme.
+      > .ds.icon {
         color: $colors--dark-theme--text-default;
       }
     }
@@ -85,7 +76,8 @@ body.is-dark
     filter: brightness(0.95);
   }
 
-  > span.p-chip__value {
+  > span.p-chip__value,
+  > .ds.icon {
     color: $colors--light-theme--text-default;
   }
 }
