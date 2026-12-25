@@ -12,6 +12,7 @@ export interface NetworkFormValues {
   name: string;
   description?: string;
   networkType: LxdNetworkType;
+  bgp_communities?: string;
   bridge_driver?: LxdNetworkBridgeDriver;
   bridge_external_interfaces?: string;
   bridge_external_interfaces_per_member?: ClusterSpecificValues;
@@ -22,6 +23,7 @@ export interface NetworkFormValues {
   dns_nameservers?: string;
   dns_include_hosts?: string;
   dns_search?: string;
+  failover?: string;
   gvrp?: string;
   ipv4_address?: string;
   ipv4_dhcp?: string;
@@ -52,6 +54,7 @@ export interface NetworkFormValues {
   parent?: string;
   parentPerClusterMember?: ClusterSpecificValues;
   security_acls: string[];
+  variant?: string;
   vlan?: string;
   yaml?: string;
   entityType: "network";

@@ -91,7 +91,7 @@ const DiskDeviceFormCustom: FC<Props> = ({ formik, project, profiles }) => {
 
   const existingDeviceNames = getExistingDeviceNames(formik.values, profiles);
   const isProfile = formik.values.entityType === "profile";
-  const { hasDiskInitialCopy } = useSupportedFeatures();
+  const { hasDiskInitialCopy, hasVmBootPrioritySkip } = useSupportedFeatures();
 
   const getInitialDeviceName = (
     deviceType: string,
@@ -592,6 +592,18 @@ const DiskDeviceFormCustom: FC<Props> = ({ formik, project, profiles }) => {
         );
       }
       if (showVmDiskOptions) {
+        rows.push(
+          diskOptionRow(
+            index,
+            diskItem,
+            "boot.priority",
+            "Boot priority",
+            undefined,
+            hasVmBootPrioritySkip
+              ? "Number or 'skip'"
+              : "Number (higher boots first)",
+          ),
+        );
         rows.push(
           diskOptionRow(index, diskItem, "io.bus", "I/O bus", IO_BUS_OPTIONS),
         );

@@ -58,6 +58,7 @@ const storageVolumeFormFieldToPayloadName: Record<string, string> = {
   initial_uid: "initial.uid",
   initial_gid: "initial.gid",
   initial_mode: "initial.mode",
+  migration_follow_instance: "migration.follow_instance",
 };
 
 export const getFilesystemVolumeFormFields =

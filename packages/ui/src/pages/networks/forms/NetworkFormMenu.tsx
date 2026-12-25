@@ -7,6 +7,7 @@ import { typesWithParent } from "util/networks";
 export const CONNECTIONS = "Connections";
 export const GENERAL = "General";
 export const BRIDGE = "Bridge";
+export const BGP = "BGP";
 export const DNS = "DNS";
 export const IPV4 = "IPv4";
 export const IPV6 = "IPv6";
@@ -71,6 +72,13 @@ const NetworkFormMenu: FC<Props> = ({
         {availableSections.includes(DNS) && (
           <MenuItem
             label={DNS}
+            {...menuItemProps}
+            disableReason={disableReason}
+          />
+        )}
+        {availableSections.includes(BGP) && (
+          <MenuItem
+            label={BGP}
             {...menuItemProps}
             disableReason={disableReason}
           />

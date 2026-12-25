@@ -33,6 +33,7 @@ interface ClusterSettingsValues {
   rebalanceBatch: string;
   rebalanceCooldown: string;
   healingThreshold: string;
+  healingDelay: string;
   offlineThreshold: string;
   scriptlet: string;
 }
@@ -43,7 +44,8 @@ const ClusterSettings: FC = () => {
   const queryClient = useQueryClient();
   const { data: settings, isLoading } = useSettings();
   const { canEditServerConfiguration } = useServerEntitlements();
-  const { hasClusterRebalance, hasPlacementScriptlet } = useSupportedFeatures();
+  const { hasClusterRebalance, hasClusterHealingDelay, hasPlacementScriptlet } =
+    useSupportedFeatures();
   const { project } = useCurrentProject();
 
   const config = settings?.config ?? {};
@@ -56,6 +58,7 @@ const ClusterSettings: FC = () => {
       rebalanceBatch: config["cluster.rebalance.batch"] ?? "",
       rebalanceCooldown: config["cluster.rebalance.cooldown"] ?? "",
       healingThreshold: config["cluster.healing_threshold"] ?? "",
+      healingDelay: config["cluster.healing_delay"] ?? "",
       offlineThreshold: config["cluster.offline_threshold"] ?? "",
       scriptlet: config["instances.placement.scriptlet"] ?? "",
     },
@@ -66,6 +69,9 @@ const ClusterSettings: FC = () => {
         "cluster.rebalance.batch": values.rebalanceBatch,
         "cluster.rebalance.cooldown": values.rebalanceCooldown,
         "cluster.healing_threshold": values.healingThreshold,
+        ...(hasClusterHealingDelay
+          ? { "cluster.healing_delay": values.healingDelay }
+          : {}),
         "cluster.offline_threshold": values.offlineThreshold,
         "instances.placement.scriptlet": values.scriptlet,
       };
@@ -149,6 +155,14 @@ const ClusterSettings: FC = () => {
                   help="Seconds after which instances are auto-evacuated from an offline member. 0 disables."
                   {...formik.getFieldProps("healingThreshold")}
                 />
+                {hasClusterHealingDelay && (
+                  <Input
+                    type="number"
+                    label="Healing delay (seconds)"
+                    help="Seconds to wait after emitting cluster-member-offline before starting evacuation. 0 starts immediately."
+                    {...formik.getFieldProps("healingDelay")}
+                  />
+                )}
                 <Input
                   type="number"
                   label="Offline threshold (seconds)"

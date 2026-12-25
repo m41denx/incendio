@@ -105,6 +105,7 @@ const instanceConfigFormFieldsToPayload: Record<string, string> = {
   boot_autostart_priority: "boot.autostart.priority",
   boot_host_shutdown_timeout: "boot.host_shutdown_timeout",
   boot_mode: "boot.mode",
+  boot_pxe: "boot.pxe",
   boot_stop_priority: "boot.stop.priority",
   boot_autorestart: "boot.autorestart",
   boot_host_shutdown_action: "boot.host_shutdown_action",

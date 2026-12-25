@@ -28,6 +28,7 @@ export interface StorageVolumeFormValues {
   initial_uid?: string;
   initial_gid?: string;
   initial_mode?: string;
+  migration_follow_instance?: string;
   readOnly: boolean;
   isCreating: boolean;
   entityType: "storageVolume";

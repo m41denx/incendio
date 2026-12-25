@@ -43,14 +43,20 @@ export interface LxdNicDevice {
   "security.acls"?: string;
   "security.acls.default.egress.action"?: string;
   "security.acls.default.ingress.action"?: string;
+  "boot.priority"?: string;
   // macvlan
   mode?: string;
   // macvlan / sriov / ovn (nesting)
   vlan?: string;
   // sriov
   "security.trusted"?: string;
+  failover?: string;
+  variant?: string;
+  // sriov / ovn (7.6)
   "security.mac_filtering"?: string;
   // ovn
+  "security.ipv4_filtering"?: string;
+  "security.ipv6_filtering"?: string;
   nested?: string;
   "ipv4.routes"?: string;
   "ipv6.routes"?: string;

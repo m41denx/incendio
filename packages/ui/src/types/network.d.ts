@@ -9,6 +9,7 @@ export type LxdNetworkDnsMode = "none" | "managed" | "dynamic";
 export type LxdNetworkFanType = "vxlan" | "ipip";
 
 export interface LxdNetworkConfig {
+  "bgp.communities"?: string;
   "bridge.driver"?: LxdNetworkBridgeDriver;
   "bridge.external_interfaces"?: string;
   "bridge.hwaddr"?: string;
@@ -24,6 +25,7 @@ export interface LxdNetworkConfig {
   "fan.type"?: LxdNetworkFanType;
   "fan.overlay_subnet"?: string;
   "fan.underlay_subnet"?: string;
+  failover?: string;
   gvrp?: string;
   "ipv4.address"?: string;
   "ipv4.dhcp"?: string;
@@ -60,6 +62,7 @@ export interface LxdNetworkConfig {
   "security.acls"?: string;
   network?: string;
   parent?: string;
+  variant?: string;
   vlan?: string;
   [key: `user.${string}`]: string;
   [key: `volatile.${string}`]: string;

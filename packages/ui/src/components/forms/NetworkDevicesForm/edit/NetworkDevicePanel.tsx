@@ -49,6 +49,8 @@ import { useNetworkAcls } from "context/useNetworkAcls";
 import type { LxdNetwork } from "types/network";
 import { Link } from "react-router";
 import { ROOT_PATH } from "util/rootPath";
+import { useSupportedFeatures } from "context/useSupportedFeatures";
+import type { CreateInstanceFormValues } from "types/forms/instanceAndProfile";
 
 interface Props {
   project: string;
@@ -69,6 +71,12 @@ const NetworkDevicePanel: FC<Props> = ({
     useNetworks(project);
   const { data: acls = [], isLoading: isLoadingAcls } = useNetworkAcls(project);
   const isLoading = isLoadingProfiles || isLoadingNetworks || isLoadingAcls;
+  const {
+    hasVmBootPrioritySkip,
+    hasOvnNicSecurityFiltering,
+    hasNicSriovMigration,
+    hasNicSriovMigrationNative,
+  } = useSupportedFeatures();
 
   const existingDeviceNames = getExistingDeviceNames(
     parentFormik.values,
@@ -76,6 +84,11 @@ const NetworkDevicePanel: FC<Props> = ({
   );
 
   const isInstance = parentFormik.values.entityType === "instance";
+  const isVmInstance =
+    isInstance &&
+    (parentFormik.values as CreateInstanceFormValues).instanceType ===
+      "virtual-machine";
+  const showVmBootPriority = !isInstance || isVmInstance;
 
   const deviceName = panelParams?.deviceName;
   const device = parentFormik.values.devices.find(
@@ -162,10 +175,15 @@ const NetworkDevicePanel: FC<Props> = ({
     // nictype-specific device options, seeded from the existing device (empty
     // when creating). Kept controlled so switching network type is clean.
     const typeOptionDefaults = {
+      boot_priority: device?.["boot.priority"] ?? "",
       macvlan_mode: device?.mode ?? "",
       vlan: device?.vlan ?? "",
       security_trusted: device?.["security.trusted"] ?? "",
       security_mac_filtering: device?.["security.mac_filtering"] ?? "",
+      security_ipv4_filtering: device?.["security.ipv4_filtering"] ?? "",
+      security_ipv6_filtering: device?.["security.ipv6_filtering"] ?? "",
+      failover: device?.failover ?? "",
+      variant: device?.variant ?? "",
       nested: device?.nested ?? "",
       ipv4_routes: device?.["ipv4.routes"] ?? "",
       ipv6_routes: device?.["ipv6.routes"] ?? "",
@@ -269,11 +287,14 @@ const NetworkDevicePanel: FC<Props> = ({
       const isOvn = submitNetworkType === ovnType;
 
       const deviceData: FormNetworkDevice = {
-        // Preserve keys the panel doesn't manage (hwaddr, mtu, boot.priority, …).
+        // Preserve keys the panel doesn't manage (hwaddr, mtu, …).
         ...(device ?? {}),
         name: values.name,
         type: "nic",
         network: values.network,
+        "boot.priority": showVmBootPriority
+          ? values.boot_priority || undefined
+          : device?.["boot.priority"],
         "security.acls":
           userSelectedAcls.length > 0 ? userSelectedAcls.join(",") : undefined,
         "ipv4.address": values.ipv4 || undefined,
@@ -292,9 +313,26 @@ const NetworkDevicePanel: FC<Props> = ({
         "security.trusted": isSriov
           ? values.security_trusted || undefined
           : undefined,
-        "security.mac_filtering": isSriov
-          ? values.security_mac_filtering || undefined
-          : undefined,
+        "security.mac_filtering":
+          isSriov || (isOvn && hasOvnNicSecurityFiltering)
+            ? values.security_mac_filtering || undefined
+            : undefined,
+        "security.ipv4_filtering":
+          isOvn && hasOvnNicSecurityFiltering
+            ? values.security_ipv4_filtering || undefined
+            : undefined,
+        "security.ipv6_filtering":
+          isOvn && hasOvnNicSecurityFiltering
+            ? values.security_ipv6_filtering || undefined
+            : undefined,
+        failover:
+          isSriov && hasNicSriovMigration
+            ? values.failover || undefined
+            : undefined,
+        variant:
+          isSriov && hasNicSriovMigrationNative
+            ? values.variant || undefined
+            : undefined,
         nested: isOvn ? values.nested || undefined : undefined,
         "ipv4.routes": isOvn ? values.ipv4_routes || undefined : undefined,
         "ipv6.routes": isOvn ? values.ipv6_routes || undefined : undefined,
@@ -514,6 +552,23 @@ const NetworkDevicePanel: FC<Props> = ({
               <NetworkDeviceTypeOptions
                 formik={formik}
                 networkType={selectedNetwork.type}
+              />
+            )}
+
+            {showVmBootPriority && (
+              <Input
+                id="boot_priority"
+                label="Boot priority (VMs only)"
+                type="text"
+                placeholder={
+                  hasVmBootPrioritySkip ? "e.g. 10 or skip" : "e.g. 10"
+                }
+                help={
+                  hasVmBootPrioritySkip
+                    ? "Higher number boots first, or 'skip' to exclude from boot. NICs default to skipped on Incus 7.6+."
+                    : "Higher number boots first (optional)."
+                }
+                {...formik.getFieldProps("boot_priority")}
               />
             )}
 

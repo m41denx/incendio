@@ -14,7 +14,7 @@ interface Props {
 }
 
 const BootForm: FC<Props> = ({ formik }) => {
-  const { hasInstanceBootMode } = useSupportedFeatures();
+  const { hasInstanceBootMode, hasVmBootPrioritySkip } = useSupportedFeatures();
   const isInstance = formik.values.entityType === "instance";
   const isVmOnlyDisabled =
     isInstance &&
@@ -72,6 +72,28 @@ const BootForm: FC<Props> = ({ formik }) => {
                 children: (
                   <Select
                     options={bootModeOptions}
+                    disabled={isVmOnlyDisabled}
+                  />
+                ),
+              }),
+            ]
+          : []),
+
+        ...(hasVmBootPrioritySkip
+          ? [
+              getConfigurationRow({
+                formik,
+                label: "PXE boot (VMs only)",
+                name: "boot_pxe",
+                defaultValue: "",
+                disabled: isVmOnlyDisabled,
+                disabledReason: isVmOnlyDisabled
+                  ? "Only available for virtual machines"
+                  : undefined,
+                readOnlyRenderer: (val) => optionRenderer(val, optionTrueFalse),
+                children: (
+                  <Select
+                    options={optionTrueFalse}
                     disabled={isVmOnlyDisabled}
                   />
                 ),

@@ -37,6 +37,7 @@ export const toNetworkFormValues = (
     name: network.name,
     description: network.description,
     networkType: network.type,
+    bgp_communities: network.config[getNetworkKey("bgp_communities")],
     bridge_driver: network.config[
       getNetworkKey("bridge_driver")
     ] as LxdNetworkBridgeDriver,
@@ -51,6 +52,7 @@ export const toNetworkFormValues = (
     dns_nameservers: network.config[getNetworkKey("dns_nameservers")],
     dns_include_hosts: network.config[getNetworkKey("dns_include_hosts")],
     dns_search: network.config[getNetworkKey("dns_search")],
+    failover: network.config.failover,
     gvrp: network.config.gvrp,
     ipv4_address: network.config[getNetworkKey("ipv4_address")],
     ipv4_dhcp: network.config[getNetworkKey("ipv4_dhcp")],
@@ -80,6 +82,7 @@ export const toNetworkFormValues = (
     network: network.config.network,
     parent: network.config.parent,
     security_acls: getNetworkAcls(network),
+    variant: network.config.variant,
     vlan: network.config.vlan,
     parentPerClusterMember,
     entityType: "network",

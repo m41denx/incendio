@@ -8,6 +8,7 @@ import {
 } from "@canonical/react-components";
 import type { LxdNetwork, LxdNetworkConfig } from "types/network";
 import NetworkFormMenu, {
+  BGP,
   BRIDGE,
   IPV4,
   IPV6,
@@ -19,6 +20,7 @@ import NetworkFormMenu, {
 import type { FormikProps } from "formik/dist/types";
 import YamlForm from "components/forms/YamlForm";
 import NetworkFormMain from "pages/networks/forms/NetworkFormMain";
+import NetworkFormBgp from "pages/networks/forms/NetworkFormBgp";
 import NetworkFormBridge from "pages/networks/forms/NetworkFormBridge";
 import NetworkFormDns from "pages/networks/forms/NetworkFormDns";
 import NetworkFormIpv4 from "pages/networks/forms/NetworkFormIpv4";
@@ -28,11 +30,13 @@ import {
   getHandledNetworkConfigKeys,
   getNetworkKey,
   typesWithParent,
+  bridgeType,
   macvlanType,
   ovnType,
   physicalType,
   sriovType,
 } from "util/networks";
+import { useSupportedFeatures } from "context/useSupportedFeatures";
 import NetworkFormOvn from "pages/networks/forms/NetworkFormOvn";
 import YamlNotification from "components/forms/YamlNotification";
 import { ensureEditMode } from "util/editMode";
@@ -76,6 +80,7 @@ export const toNetwork = (values: NetworkFormValues): Partial<LxdNetwork> => {
     type: values.networkType,
     config: {
       ...missingConfigFields,
+      [getNetworkKey("bgp_communities")]: values.bgp_communities,
       [getNetworkKey("bridge_driver")]: values.bridge_driver,
       [getNetworkKey("bridge_external_interfaces")]:
         Object.keys(values.bridge_external_interfaces_per_member ?? {})
@@ -89,6 +94,7 @@ export const toNetwork = (values: NetworkFormValues): Partial<LxdNetwork> => {
       [getNetworkKey("dns_nameservers")]: values.dns_nameservers,
       [getNetworkKey("dns_include_hosts")]: values.dns_include_hosts,
       [getNetworkKey("dns_search")]: values.dns_search,
+      [getNetworkKey("failover")]: values.failover,
       [getNetworkKey("gvrp")]: values.gvrp,
       [getNetworkKey("ipv4_address")]: values.ipv4_address,
       [getNetworkKey("ipv4_dhcp")]: values.ipv4_dhcp,
@@ -125,6 +131,7 @@ export const toNetwork = (values: NetworkFormValues): Partial<LxdNetwork> => {
         values.security_acls_default_egress,
       [getNetworkKey("security_acls_default_ingress")]:
         values.security_acls_default_ingress,
+      [getNetworkKey("variant")]: values.variant,
       [getNetworkKey("vlan")]: values.vlan ? values.vlan.toString() : undefined,
     },
   };
@@ -165,6 +172,7 @@ const NetworkForm: FC<Props> = ({
 }) => {
   const notify = useNotify();
   const isClustered = useIsClustered();
+  const { hasNetworkBgpCommunities } = useSupportedFeatures();
   const [query, setQuery] = useState("");
   const [hasEmptySearchResult, setEmptySearchResult] = useState(false);
 
@@ -189,6 +197,8 @@ const NetworkForm: FC<Props> = ({
 
   const hasIpV4 = formik.values.ipv4_address !== "none";
   const hasIpV6 = formik.values.ipv6_address !== "none";
+  const isBridge = formik.values.networkType === bridgeType;
+  const isOvn = formik.values.networkType === ovnType;
   const isMacvlan = formik.values.networkType === macvlanType;
   const isPhysical = formik.values.networkType === physicalType;
   const isSriov = formik.values.networkType === sriovType;
@@ -204,6 +214,9 @@ const NetworkForm: FC<Props> = ({
   }
   if (isManaged && !isMacvlan && !isSriov) {
     availableSections.push(DNS);
+  }
+  if (isManaged && hasNetworkBgpCommunities && (isBridge || isOvn)) {
+    availableSections.push(BGP);
   }
   if (isManaged && isPhysical) {
     availableSections.push(OVN);
@@ -282,6 +295,13 @@ const NetworkForm: FC<Props> = ({
                   formik={formik}
                   filterRows={filterRows}
                   key={`dns-${formik.values.bareNetwork?.name}`}
+                />
+              )}
+              {availableSections.includes(BGP) && (
+                <NetworkFormBgp
+                  formik={formik}
+                  filterRows={filterRows}
+                  key={`bgp-${formik.values.bareNetwork?.name}`}
                 />
               )}
               {availableSections.includes(OVN) && (

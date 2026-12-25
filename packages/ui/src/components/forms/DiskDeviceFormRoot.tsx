@@ -1,5 +1,5 @@
 import type { FC } from "react";
-import { Button, Icon } from "@canonical/react-components";
+import { Button, Icon, Input } from "@canonical/react-components";
 import type { LxdDiskDevice } from "types/device";
 import type { InstanceAndProfileFormikProps } from "types/forms/instanceAndProfileFormProps";
 import ConfigurationTable from "components/ConfigurationTable";
@@ -24,6 +24,7 @@ import DiskSizeQuotaLimitation from "components/forms/DiskSizeQuotaLimitation";
 import { isDeviceModified } from "util/formChangeCount";
 import StoragePoolSizeAvailable from "./StoragePoolSizeAvailable";
 import { getInstanceClusterMember } from "util/instances";
+import { useSupportedFeatures } from "context/useSupportedFeatures";
 
 interface Props {
   formik: InstanceAndProfileFormikProps;
@@ -38,6 +39,7 @@ const DiskDeviceFormRoot: FC<Props> = ({
   profiles,
   project,
 }) => {
+  const { hasVmBootPrioritySkip } = useSupportedFeatures();
   const readOnly = (formik.values as EditInstanceFormValues).readOnly;
   const rootIndex = formik.values.devices.findIndex(isRootDisk);
   const hasRootStorage = rootIndex !== -1;
@@ -49,6 +51,9 @@ const DiskDeviceFormRoot: FC<Props> = ({
   const isVirtualMachine =
     formik.values.entityType === "instance" &&
     formik.values.instanceType === "virtual-machine";
+  const showVmBootPriority =
+    hasVmBootPrioritySkip &&
+    (formik.values.entityType !== "instance" || isVirtualMachine);
   const defaultSize = isVirtualMachine ? "10GiB" : "not specified";
 
   const rootStoragePool = pools.find(
@@ -255,6 +260,55 @@ const DiskDeviceFormRoot: FC<Props> = ({
               </>
             ),
           }),
+
+          ...(showVmBootPriority
+            ? [
+                getInheritedDeviceRow({
+                  label: "Boot priority",
+                  id: "root_boot_priority",
+                  className: "override-with-form has-margin-left",
+                  inheritValue: inheritValue?.["boot.priority"] ?? "",
+                  readOnly: readOnly,
+                  disabledReason: formik.values.editRestriction,
+                  overrideValue: hasRootStorage && (
+                    <>
+                      {formRootDevice?.["boot.priority"] || "-"}
+                      <Button
+                        onClick={() => {
+                          ensureEditMode(formik);
+                          focusField("root_boot_priority");
+                        }}
+                        type="button"
+                        appearance="base"
+                        title={formik.values.editRestriction ?? "Edit"}
+                        className="u-no-margin--bottom"
+                        hasIcon
+                        disabled={!!formik.values.editRestriction}
+                      >
+                        <Icon name="edit" />
+                      </Button>
+                    </>
+                  ),
+                  overrideForm: hasRootStorage && (
+                    <Input
+                      id="root_boot_priority"
+                      type="text"
+                      placeholder="Number or 'skip'"
+                      value={formRootDevice?.["boot.priority"] ?? ""}
+                      onChange={(e) => {
+                        const current = formik.values.devices[rootIndex];
+                        void formik.setFieldValue(`devices.${rootIndex}`, {
+                          ...current,
+                          "boot.priority": e.target.value || undefined,
+                        });
+                      }}
+                      className="u-no-margin--bottom"
+                      help="Higher number boots first, or 'skip' to exclude from the VM boot sequence."
+                    />
+                  ),
+                }),
+              ]
+            : []),
         ]}
       />
       {hasNoRootDisk(formik.values, profiles) && (

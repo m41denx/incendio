@@ -48,6 +48,10 @@ export const useSupportedFeatures = () => {
     hasAuthorizationScriptletClaims: apiExtensions.has(
       "authorization_scriptlet_claims",
     ),
+    // Request URL/Path/Query/Method in authorization scriptlet details (7.6).
+    hasAuthorizationScriptletRequest: apiExtensions.has(
+      "authorization_scriptlet_request",
+    ),
     // security.tags on instances, exposed to OpenFGA as security_tag (7.5).
     hasInstanceSecurityTags: apiExtensions.has("instance_security_tags"),
     // dns.include_hosts on bridge networks (7.5).
@@ -58,6 +62,28 @@ export const useSupportedFeatures = () => {
     hasDiskInitialCopy: apiExtensions.has("disk_initial_copy"),
     // nvidia.clique on physical GPU devices (7.5).
     hasGpuPhysicalClique: apiExtensions.has("gpu_physical_clique"),
+    // boot.priority=skip on NIC/disk devices and boot.pxe on VMs (7.6).
+    hasVmBootPrioritySkip: apiExtensions.has("vm_boot_priority_skip"),
+    // security.{mac,ipv4,ipv6}_filtering on OVN NICs (7.6).
+    hasOvnNicSecurityFiltering: apiExtensions.has("ovn_nic_security_filtering"),
+    // failover bridge on SR-IOV networks and NICs for live migration (7.6).
+    hasNicSriovMigration: apiExtensions.has("nic_sriov_migration"),
+    // variant (VFIO driver, e.g. mlx5) on SR-IOV networks and NICs (7.6).
+    hasNicSriovMigrationNative: apiExtensions.has("nic_sriov_migration_native"),
+    // bgp.communities on bridge and OVN networks (7.6).
+    hasNetworkBgpCommunities: apiExtensions.has("network_bgp_communities"),
+    // migration.follow_instance on custom storage volumes (7.6).
+    hasStorageVolumeMigrationFollowInstance: apiExtensions.has(
+      "storage_volume_migration_follow_instance",
+    ),
+    // cluster.healing_delay server setting and cluster-member-offline event (7.6).
+    hasClusterHealingDelay: apiExtensions.has("cluster_healing_delay"),
+    // Disk I/O counters in VM instance state (7.6).
+    hasInstanceStateDiskCounters: apiExtensions.has(
+      "instance_state_disk_counters",
+    ),
+    // TPM endorsement keys in instance state (7.6).
+    hasInstancesStateTpm: apiExtensions.has("instances_state_tpm"),
     // Incus has no placement-groups API; Incendio emulates LXD's groups with
     // its own placement scriptlet (util/placementGroups.ts), which only
     // matters when there are cluster members to choose from.

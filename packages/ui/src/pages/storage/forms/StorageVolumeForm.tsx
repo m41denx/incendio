@@ -70,6 +70,8 @@ export const volumeFormToPayload = (
       [getVolumeKey("initial_uid")]: values.initial_uid,
       [getVolumeKey("initial_gid")]: values.initial_gid,
       [getVolumeKey("initial_mode")]: values.initial_mode,
+      [getVolumeKey("migration_follow_instance")]:
+        values.migration_follow_instance,
       ...unhandledVolumeConfigs,
     },
     project,

@@ -59,6 +59,7 @@ const AuthorizationSetup: FC = () => {
     isSettingsLoading,
     hasAuthorizationClientRouting,
     hasAuthorizationScriptletClaims,
+    hasAuthorizationScriptletRequest,
   } = useSupportedFeatures();
   const keys = useOpenFgaKeys();
   const config = settings?.config ?? {};
@@ -454,9 +455,14 @@ const AuthorizationSetup: FC = () => {
                   fields), <code>Protocol</code> and <code>ProjectName</code>
                   {hasAuthorizationScriptletClaims && (
                     <>
-                      {" "}
-                      and <code>Claims</code> (OIDC token claims, empty for
-                      other clients)
+                      , <code>Claims</code> (OIDC token claims, empty for other
+                      clients)
+                    </>
+                  )}
+                  {hasAuthorizationScriptletRequest && (
+                    <>
+                      , and request fields <code>URL</code>, <code>Path</code>,{" "}
+                      <code>Query</code> and <code>Method</code>
                     </>
                   )}
                   .

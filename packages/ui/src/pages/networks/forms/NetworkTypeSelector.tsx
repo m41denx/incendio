@@ -102,6 +102,7 @@ const NetworkTypeSelector: FC<Props> = ({ formik }) => {
           formik.setFieldValue("parent", undefined);
           formik.setFieldValue("parentPerClusterMember", undefined);
           formik.setFieldValue("dns_nameservers", undefined);
+          formik.setFieldValue("failover", undefined);
           formik.setFieldValue("gvrp", undefined);
           formik.setFieldValue("ipv4_address", "auto");
           formik.setFieldValue("ipv4_l3only", undefined);
@@ -115,10 +116,12 @@ const NetworkTypeSelector: FC<Props> = ({ formik }) => {
           formik.setFieldValue("ipv6_routes_anycast", undefined);
           formik.setFieldValue("mtu", undefined);
           formik.setFieldValue("ovn_ingress_mode", undefined);
+          formik.setFieldValue("variant", undefined);
         }
         if (value === macvlanType) {
           formik.setFieldValue("networkType", macvlanType);
           formik.setFieldValue("network", undefined);
+          formik.setFieldValue("bgp_communities", undefined);
           formik.setFieldValue("bridge_driver", undefined);
           formik.setFieldValue("bridge_external_interfaces", undefined);
           formik.setFieldValue("bridge_hwaddr", undefined);
@@ -127,6 +130,7 @@ const NetworkTypeSelector: FC<Props> = ({ formik }) => {
           formik.setFieldValue("dns_mode", undefined);
           formik.setFieldValue("dns_include_hosts", undefined);
           formik.setFieldValue("dns_search", undefined);
+          formik.setFieldValue("failover", undefined);
           formik.setFieldValue("ipv4_address", undefined);
           formik.setFieldValue("ipv4_dhcp", undefined);
           formik.setFieldValue("ipv4_dhcp_expiry", undefined);
@@ -142,6 +146,7 @@ const NetworkTypeSelector: FC<Props> = ({ formik }) => {
           formik.setFieldValue("ipv6_l3only", undefined);
           formik.setFieldValue("ovn_ingress_mode", undefined);
           formik.setFieldValue("security_acls", []);
+          formik.setFieldValue("variant", undefined);
         }
         if (value === ovnType) {
           formik.setFieldValue("networkType", ovnType);
@@ -149,6 +154,7 @@ const NetworkTypeSelector: FC<Props> = ({ formik }) => {
           formik.setFieldValue("bridge_external_interfaces", undefined);
           formik.setFieldValue("dns_mode", undefined);
           formik.setFieldValue("dns_include_hosts", undefined);
+          formik.setFieldValue("failover", undefined);
           formik.setFieldValue("gvrp", undefined);
           formik.setFieldValue("parent", undefined);
           formik.setFieldValue("parentPerClusterMember", undefined);
@@ -169,10 +175,12 @@ const NetworkTypeSelector: FC<Props> = ({ formik }) => {
           formik.setFieldValue("ipv6_routes_anycast", undefined);
           formik.setFieldValue("mtu", undefined);
           formik.setFieldValue("ovn_ingress_mode", undefined);
+          formik.setFieldValue("variant", undefined);
         }
         if (value === physicalType) {
           formik.setFieldValue("networkType", physicalType);
           formik.setFieldValue("network", undefined);
+          formik.setFieldValue("bgp_communities", undefined);
           formik.setFieldValue("bridge_driver", undefined);
           formik.setFieldValue("bridge_external_interfaces", undefined);
           formik.setFieldValue("bridge_hwaddr", undefined);
@@ -181,6 +189,7 @@ const NetworkTypeSelector: FC<Props> = ({ formik }) => {
           formik.setFieldValue("dns_mode", undefined);
           formik.setFieldValue("dns_include_hosts", undefined);
           formik.setFieldValue("dns_search", undefined);
+          formik.setFieldValue("failover", undefined);
           formik.setFieldValue("gvrp", undefined);
           formik.setFieldValue("ipv4_address", undefined);
           formik.setFieldValue("ipv4_dhcp", undefined);
@@ -197,10 +206,12 @@ const NetworkTypeSelector: FC<Props> = ({ formik }) => {
           formik.setFieldValue("ipv6_l3only", undefined);
           formik.setFieldValue("mtu", undefined);
           formik.setFieldValue("security_acls", []);
+          formik.setFieldValue("variant", undefined);
         }
         if (value === sriovType) {
           formik.setFieldValue("networkType", sriovType);
           formik.setFieldValue("network", undefined);
+          formik.setFieldValue("bgp_communities", undefined);
           formik.setFieldValue("bridge_driver", undefined);
           formik.setFieldValue("bridge_external_interfaces", undefined);
           formik.setFieldValue("bridge_hwaddr", undefined);
@@ -209,6 +220,7 @@ const NetworkTypeSelector: FC<Props> = ({ formik }) => {
           formik.setFieldValue("dns_mode", undefined);
           formik.setFieldValue("dns_include_hosts", undefined);
           formik.setFieldValue("dns_search", undefined);
+          formik.setFieldValue("failover", undefined);
           formik.setFieldValue("gvrp", undefined);
           formik.setFieldValue("ipv4_address", undefined);
           formik.setFieldValue("ipv4_dhcp", undefined);

@@ -1,5 +1,11 @@
 import type { FC, ReactNode } from "react";
-import { Input, Label } from "@canonical/react-components";
+import {
+  Button,
+  Icon,
+  Input,
+  Label,
+  Select,
+} from "@canonical/react-components";
 import type { FormikProps } from "formik/dist/types";
 import UplinkSelector from "pages/networks/forms/UplinkSelector";
 import type { NetworkFormValues } from "types/forms/network";
@@ -29,6 +35,13 @@ import NetworkVlanField from "pages/networks/forms/NetworkVlanField";
 import NetworkMTUField from "pages/networks/forms/NetworkMTUField";
 import NetworkGARPField from "pages/networks/forms/NetworkGARPField";
 import NetworkTypeSelector from "pages/networks/forms/NetworkTypeSelector";
+import { focusField } from "util/formFields";
+import { useSupportedFeatures } from "context/useSupportedFeatures";
+
+const SRIOV_VARIANT_OPTIONS = [
+  { label: "Default (vfio-pci)", value: "" },
+  { label: "mlx5 (mlx5_vfio_pci)", value: "mlx5" },
+];
 
 interface Props {
   formik: FormikProps<NetworkFormValues>;
@@ -37,6 +50,8 @@ interface Props {
 }
 
 const NetworkFormMain: FC<Props> = ({ formik, project, isClustered }) => {
+  const { hasNicSriovMigration, hasNicSriovMigrationNative } =
+    useSupportedFeatures();
   const getFormProps = (id: "network" | "name" | "description" | "parent") => {
     return {
       id: id,
@@ -127,6 +142,83 @@ const NetworkFormMain: FC<Props> = ({ formik, project, isClustered }) => {
           <>
             <NetworkMTUField formik={formik} />
             <NetworkVlanField formik={formik} />
+            {hasNicSriovMigration && (
+              <div className="general-field">
+                <div className="general-field-label can-edit">
+                  <Label forId="failover">Failover bridge</Label>
+                </div>
+                <div
+                  className="general-field-content"
+                  key={formik.values.readOnly ? "read" : "edit"}
+                >
+                  {formik.values.readOnly ? (
+                    <>
+                      {formik.values.failover || "-"}
+                      <Button
+                        onClick={() => {
+                          ensureEditMode(formik);
+                          focusField("failover");
+                        }}
+                        className="u-no-margin--bottom"
+                        type="button"
+                        appearance="base"
+                        title={formik.values.editRestriction ?? "Edit"}
+                        hasIcon
+                        disabled={!!formik.values.editRestriction}
+                      >
+                        <Icon name="edit" />
+                      </Button>
+                    </>
+                  ) : (
+                    <Input
+                      {...formik.getFieldProps("failover")}
+                      id="failover"
+                      type="text"
+                      placeholder="e.g. incusbr0"
+                      help="Bridge network for a virtio-net failover NIC used during VM live migration"
+                    />
+                  )}
+                </div>
+              </div>
+            )}
+            {hasNicSriovMigrationNative && (
+              <div className="general-field">
+                <div className="general-field-label can-edit">
+                  <Label forId="variant">VFIO driver variant</Label>
+                </div>
+                <div
+                  className="general-field-content"
+                  key={formik.values.readOnly ? "read" : "edit"}
+                >
+                  {formik.values.readOnly ? (
+                    <>
+                      {formik.values.variant || "Default (vfio-pci)"}
+                      <Button
+                        onClick={() => {
+                          ensureEditMode(formik);
+                          focusField("variant");
+                        }}
+                        className="u-no-margin--bottom"
+                        type="button"
+                        appearance="base"
+                        title={formik.values.editRestriction ?? "Edit"}
+                        hasIcon
+                        disabled={!!formik.values.editRestriction}
+                      >
+                        <Icon name="edit" />
+                      </Button>
+                    </>
+                  ) : (
+                    <Select
+                      {...formik.getFieldProps("variant")}
+                      id="variant"
+                      options={SRIOV_VARIANT_OPTIONS}
+                      help="VFIO driver for native SR-IOV live migration"
+                    />
+                  )}
+                </div>
+              </div>
+            )}
           </>
         )}
         {typesWithAcls.includes(formik.values.networkType) &&

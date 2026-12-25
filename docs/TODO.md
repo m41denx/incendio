@@ -3,6 +3,50 @@
 Open work for Incendio and Firecloud. Tick items off here when they ship and
 note the release.
 
+## Incus 7.6
+
+Gate every item on its API extension so 7.5 and older servers keep working.
+
+### Worth adding
+
+Released in 0.22-p19.
+
+- [x] **VM `boot.pxe` and `boot.priority=skip`** (`vm_boot_priority_skip`):
+  `boot.pxe` toggle in Boot settings, plus `boot.priority` (number or `skip`)
+  on root disks, custom disks and NIC devices for VMs/profiles.
+- [x] **OVN NIC security filtering** (`ovn_nic_security_filtering`):
+  `security.mac_filtering`, `security.ipv4_filtering` and
+  `security.ipv6_filtering` toggles on OVN NIC devices.
+- [x] **SR-IOV live migration** (`nic_sriov_migration`,
+  `nic_sriov_migration_native`): `failover` bridge and `variant` VFIO driver
+  (`mlx5`) on SR-IOV networks and NIC devices.
+- [x] **Network BGP communities** (`network_bgp_communities`): BGP section
+  with `bgp.communities` on bridge and OVN networks.
+- [x] **Storage volume follow-instance migration**
+  (`storage_volume_migration_follow_instance`): `migration.follow_instance`
+  on custom storage volumes (filesystem and block).
+- [x] **Cluster healing delay** (`cluster_healing_delay`):
+  `cluster.healing_delay` in Cluster settings alongside `cluster.healing_threshold`.
+- [x] **VM disk I/O counters** (`instance_state_disk_counters`) and **TPM
+  endorsement keys** (`instances_state_tpm`): shown in the Instance Overview
+  Devices table when present in instance state.
+- [x] **Authorization scriptlet request details**
+  (`authorization_scriptlet_request`): document `URL`, `Path`, `Query` and
+  `Method` on `details` in Authorization setup.
+
+### Nothing to do in the UI
+
+- `instances.migration.bwlimit` (`instances_migration_bwlimit`): editable
+  automatically through Server Settings via `/1.0/metadata/configuration`.
+- `network_ovn_nat_address_l2proxy`: OVN `ipv4.nat.address` / `ipv6.nat.address`
+  are not restricted by ingress mode in the UI.
+- `certificate_ca_trust`: CA certificates use the existing `/1.0/certificates`
+  trust store.
+- `backup_s3_region`: standalone UI exports local tarballs only (supported in
+  IncusCloud).
+- `oidc_id_token`, `auth_tls_jwt_cookie`: server/client auth flows outside the
+  standalone UI's browser session.
+
 ## Incus 7.5
 
 Release notes: https://discuss.linuxcontainers.org/t/incus-7-5-has-been-released/27273

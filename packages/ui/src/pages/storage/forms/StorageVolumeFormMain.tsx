@@ -24,6 +24,8 @@ import DiskSizeQuotaLimitation from "components/forms/DiskSizeQuotaLimitation";
 import StoragePoolSizeAvailable from "components/forms/StoragePoolSizeAvailable";
 import { getStorageVolumeFormProps } from "util/storageVolume";
 import StorageVolumeClusterMember from "./StorageVolumeClusterMember";
+import { useSupportedFeatures } from "context/useSupportedFeatures";
+import { optionRenderer } from "util/formFields";
 
 interface Props {
   formik: FormikProps<StorageVolumeFormValues>;
@@ -42,9 +44,14 @@ const StorageVolumeFormMain: FC<Props> = ({
   settings,
   project,
 }) => {
+  const { hasStorageVolumeMigrationFollowInstance } = useSupportedFeatures();
   const pool = pools.find((item) => item.name === formik.values.pool);
   const poolDriver = pool?.driver;
   const isCreating = formik.values.isCreating;
+  const isFilesystem = formik.values.content_type === "filesystem";
+  const showFollowInstance =
+    hasStorageVolumeMigrationFollowInstance &&
+    formik.values.volumeType === "custom";
 
   return (
     <ScrollableForm>
@@ -168,61 +175,82 @@ const StorageVolumeFormMain: FC<Props> = ({
           />
         </Col>
       </Row>
-      {formik.values.content_type === "filesystem" && (
+      {(isFilesystem || showFollowInstance) && (
         <div>
           <ConfigurationTable
             rows={[
-              getConfigurationRow({
-                formik,
-                label: "Security shifted",
-                name: "security_shifted",
-                defaultValue: "",
-                disabled: formik.values.security_unmapped === "true",
-                disabledReason:
-                  "This setting can't be changed while security unmapped is set to true",
-                children: <Select options={optionTrueFalse} />,
-              }),
+              ...(showFollowInstance
+                ? [
+                    getConfigurationRow({
+                      formik,
+                      label: "Follow instance on migration (VMs)",
+                      name: "migration_follow_instance",
+                      defaultValue: "",
+                      readOnlyRenderer: (val) =>
+                        optionRenderer(val, optionTrueFalse),
+                      children: <Select options={optionTrueFalse} />,
+                    }),
+                  ]
+                : []),
 
-              getConfigurationRow({
-                formik,
-                label: "Security unmapped",
-                name: "security_unmapped",
-                defaultValue: "",
-                disabled: formik.values.security_shifted === "true",
-                disabledReason:
-                  "This setting can't be changed while security shifted is set to true",
-                children: <Select options={optionTrueFalse} />,
-              }),
+              ...(isFilesystem
+                ? [
+                    getConfigurationRow({
+                      formik,
+                      label: "Security shifted",
+                      name: "security_shifted",
+                      defaultValue: "",
+                      disabled: formik.values.security_unmapped === "true",
+                      disabledReason:
+                        "This setting can't be changed while security unmapped is set to true",
+                      children: <Select options={optionTrueFalse} />,
+                    }),
 
-              getConfigurationRow({
-                formik,
-                label: "Initial owner (UID)",
-                name: "initial_uid",
-                defaultValue: "",
-                children: (
-                  <Input type="number" placeholder="Enter UID (e.g. 0)" />
-                ),
-              }),
+                    getConfigurationRow({
+                      formik,
+                      label: "Security unmapped",
+                      name: "security_unmapped",
+                      defaultValue: "",
+                      disabled: formik.values.security_shifted === "true",
+                      disabledReason:
+                        "This setting can't be changed while security shifted is set to true",
+                      children: <Select options={optionTrueFalse} />,
+                    }),
 
-              getConfigurationRow({
-                formik,
-                label: "Initial owner (GID)",
-                name: "initial_gid",
-                defaultValue: "",
-                children: (
-                  <Input type="number" placeholder="Enter GID (e.g. 0)" />
-                ),
-              }),
+                    getConfigurationRow({
+                      formik,
+                      label: "Initial owner (UID)",
+                      name: "initial_uid",
+                      defaultValue: "",
+                      children: (
+                        <Input type="number" placeholder="Enter UID (e.g. 0)" />
+                      ),
+                    }),
 
-              getConfigurationRow({
-                formik,
-                label: "Initial mode",
-                name: "initial_mode",
-                defaultValue: "",
-                children: (
-                  <Input type="text" placeholder="Enter mode (e.g. 711)" />
-                ),
-              }),
+                    getConfigurationRow({
+                      formik,
+                      label: "Initial owner (GID)",
+                      name: "initial_gid",
+                      defaultValue: "",
+                      children: (
+                        <Input type="number" placeholder="Enter GID (e.g. 0)" />
+                      ),
+                    }),
+
+                    getConfigurationRow({
+                      formik,
+                      label: "Initial mode",
+                      name: "initial_mode",
+                      defaultValue: "",
+                      children: (
+                        <Input
+                          type="text"
+                          placeholder="Enter mode (e.g. 711)"
+                        />
+                      ),
+                    }),
+                  ]
+                : []),
             ]}
           />
         </div>

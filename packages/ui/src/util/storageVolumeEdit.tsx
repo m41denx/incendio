@@ -30,6 +30,7 @@ export const getStorageVolumeEditValues = (
     initial_uid: volume.config["initial.uid"],
     initial_gid: volume.config["initial.gid"],
     initial_mode: volume.config["initial.mode"],
+    migration_follow_instance: volume.config["migration.follow_instance"],
     readOnly: true,
     isCreating: false,
     entityType: "storageVolume",

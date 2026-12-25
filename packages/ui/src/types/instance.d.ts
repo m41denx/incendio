@@ -1,8 +1,18 @@
 import type { LxdConfigPair } from "./config";
 import type { LxdDevices } from "./device";
 
+export interface LxdInstanceDiskCounters {
+  bytes_read: number;
+  bytes_written: number;
+  reads_completed: number;
+  writes_completed: number;
+}
+
 interface LxdInstanceUsageProp {
   usage: number;
+  total?: number;
+  // Disk I/O counters for VMs. API extension: instance_state_disk_counters.
+  counters?: LxdInstanceDiskCounters;
 }
 
 interface LxdInstanceCpuUsage {
@@ -58,7 +68,18 @@ interface LxdInstanceOSInfo {
   os_version: string;
 }
 
-interface LxdInstanceState {
+export interface LxdInstanceTPMKey {
+  type: string;
+  size: number;
+  fingerprint: string;
+  public_key: string;
+}
+
+export interface LxdInstanceTPM {
+  endorsement_keys?: LxdInstanceTPMKey[];
+}
+
+export interface LxdInstanceState {
   cpu: LxdInstanceCpuUsage;
   disk: {
     root: LxdInstanceUsageProp;
@@ -69,6 +90,8 @@ interface LxdInstanceState {
   processes: number;
   status: string;
   os_info?: LxdInstanceOSInfo;
+  // TPM endorsement keys. API extension: instances_state_tpm.
+  tpm?: Record<string, LxdInstanceTPM>;
   // When the instance was last started. API extension: instance_state_started_at.
   started_at?: string;
   etag?: string;

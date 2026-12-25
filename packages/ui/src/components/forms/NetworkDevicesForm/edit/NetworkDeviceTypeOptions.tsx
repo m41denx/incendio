@@ -3,6 +3,7 @@ import { CheckboxInput, Input, Select } from "@canonical/react-components";
 import type { FormikProps } from "formik";
 import type { NetworkDeviceFormValues } from "types/forms/networkDevice";
 import { macvlanType, sriovType, ovnType } from "util/networks";
+import { useSupportedFeatures } from "context/useSupportedFeatures";
 
 interface Props {
   formik: FormikProps<NetworkDeviceFormValues>;
@@ -17,10 +18,22 @@ const MACVLAN_MODE_OPTIONS = [
   { label: "private", value: "private" },
 ];
 
+const SRIOV_VARIANT_OPTIONS = [
+  { label: "Default (vfio-pci)", value: "" },
+  { label: "mlx5 (mlx5_vfio_pci)", value: "mlx5" },
+];
+
 // Renders the NIC device options that only apply to a specific nictype, which is
 // derived from the selected managed network's type. Keys map to the Incus device
-// config (mode, vlan, security.trusted, nested, ipv4/ipv6.routes).
+// config (mode, vlan, security.trusted, security.*_filtering, failover, variant,
+// nested, ipv4/ipv6.routes).
 const NetworkDeviceTypeOptions: FC<Props> = ({ formik, networkType }) => {
+  const {
+    hasOvnNicSecurityFiltering,
+    hasNicSriovMigration,
+    hasNicSriovMigrationNative,
+  } = useSupportedFeatures();
+
   const toggle = (field: keyof NetworkDeviceFormValues) => () => {
     const current = formik.values[field] === "true";
     void formik.setFieldValue(field, current ? "" : "true");
@@ -77,6 +90,25 @@ const NetworkDeviceTypeOptions: FC<Props> = ({ formik, networkType }) => {
           help="VLAN ID to attach the interface to (optional)."
           {...formik.getFieldProps("vlan")}
         />
+        {hasNicSriovMigration && (
+          <Input
+            id="failover"
+            label="Failover bridge (failover)"
+            type="text"
+            placeholder="e.g. incusbr0"
+            help="Bridge network for a virtio-net failover NIC used during VM live migration (optional)."
+            {...formik.getFieldProps("failover")}
+          />
+        )}
+        {hasNicSriovMigrationNative && (
+          <Select
+            id="variant"
+            label="VFIO driver variant (variant)"
+            options={SRIOV_VARIANT_OPTIONS}
+            help="VFIO driver for native SR-IOV live migration."
+            {...formik.getFieldProps("variant")}
+          />
+        )}
       </>
     );
   }
@@ -84,6 +116,40 @@ const NetworkDeviceTypeOptions: FC<Props> = ({ formik, networkType }) => {
   if (networkType === ovnType) {
     return (
       <>
+        {hasOvnNicSecurityFiltering && (
+          <>
+            <CheckboxInput
+              id="security_mac_filtering"
+              label="MAC filtering (security.mac_filtering)"
+              checked={formik.values.security_mac_filtering === "true"}
+              onChange={toggle("security_mac_filtering")}
+            />
+            <p className="p-form-help-text u-no-margin--top">
+              Restrict the NIC to its assigned MAC address via OVN port
+              security.
+            </p>
+            <CheckboxInput
+              id="security_ipv4_filtering"
+              label="IPv4 filtering (security.ipv4_filtering)"
+              checked={formik.values.security_ipv4_filtering === "true"}
+              onChange={toggle("security_ipv4_filtering")}
+            />
+            <p className="p-form-help-text u-no-margin--top">
+              Prevent spoofing another instance&rsquo;s IPv4 address (also
+              enables MAC filtering).
+            </p>
+            <CheckboxInput
+              id="security_ipv6_filtering"
+              label="IPv6 filtering (security.ipv6_filtering)"
+              checked={formik.values.security_ipv6_filtering === "true"}
+              onChange={toggle("security_ipv6_filtering")}
+            />
+            <p className="p-form-help-text u-no-margin--top">
+              Prevent spoofing another instance&rsquo;s IPv6 address (also
+              enables MAC filtering).
+            </p>
+          </>
+        )}
         <Input
           id="nested"
           label="Nested parent NIC"

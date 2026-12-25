@@ -13,14 +13,21 @@ import ResourceLink from "components/ResourceLink";
 import DeviceDetails from "./DeviceDetails";
 import { useParams } from "react-router-dom";
 import type { LxdDeviceValue, LxdDevices } from "types/device";
+import type { LxdInstanceState } from "types/instance";
 
 interface Props {
   configBaseURL: string;
   devices: LxdDevices;
   location?: string;
+  instanceState?: LxdInstanceState;
 }
 
-const DeviceListTable: FC<Props> = ({ configBaseURL, devices, location }) => {
+const DeviceListTable: FC<Props> = ({
+  configBaseURL,
+  devices,
+  location,
+  instanceState,
+}) => {
   const { project } = useParams<{ project: string }>();
 
   const byTypeAndName = (
@@ -95,8 +102,10 @@ const DeviceListTable: FC<Props> = ({ configBaseURL, devices, location }) => {
           content: (
             <DeviceDetails
               device={device}
+              deviceName={devicename}
               project={project as string}
               location={location}
+              instanceState={instanceState}
             />
           ),
           role: "cell",

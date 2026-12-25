@@ -93,6 +93,7 @@ export const networkFormFieldToPayloadName: Record<
   string,
   keyof LxdNetworkConfig
 > = {
+  bgp_communities: "bgp.communities",
   bridge_driver: "bridge.driver",
   bridge_external_interfaces: "bridge.external_interfaces",
   bridge_hwaddr: "bridge.hwaddr",
@@ -102,6 +103,7 @@ export const networkFormFieldToPayloadName: Record<
   dns_nameservers: "dns.nameservers",
   dns_include_hosts: "dns.include_hosts",
   dns_search: "dns.search",
+  failover: "failover",
   gvrp: "gvrp",
   ipv4_address: "ipv4.address",
   ipv4_dhcp: "ipv4.dhcp",
@@ -131,6 +133,7 @@ export const networkFormFieldToPayloadName: Record<
   ovn_ingress_mode: "ovn.ingress_mode",
   parent: "parent",
   security_acls: "security.acls",
+  variant: "variant",
   vlan: "vlan",
   security_acls_default_egress: "security.acls.default.egress.action",
   security_acls_default_ingress: "security.acls.default.ingress.action",

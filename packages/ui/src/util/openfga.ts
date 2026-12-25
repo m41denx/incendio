@@ -280,9 +280,10 @@ export const ROLE_HELP: Record<string, string> = {
 // authorize(details, object, entitlement) for every check; object is like
 // "project:default" or "instance:default/c1", entitlement like "can_view".
 // details has Username (the certificate fingerprint for TLS clients),
-// Protocol, ProjectName, IsAllProjectsRequest, Certificate, Chain and, from
-// Incus 7.5 (authorization_scriptlet_claims), Claims: the validated OIDC
-// token claims, empty for other clients.
+// Protocol, ProjectName, IsAllProjectsRequest, Certificate, Chain, from
+// Incus 7.5 (authorization_scriptlet_claims) Claims (validated OIDC token
+// claims, empty for other clients), and from Incus 7.6
+// (authorization_scriptlet_request) URL, Path, Query and Method.
 export const SCRIPTLET_EXAMPLE_CLAIMS = `# OIDC users decided by their token's "groups" claim.
 def authorize(details, object, entitlement):
     groups = details.Claims.get("groups", [])
