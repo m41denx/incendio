@@ -38,7 +38,10 @@ import {
 import { getPoolKey, isCephDriver, isCephFSDriver } from "util/storagePool";
 import { slugify } from "util/slugify";
 import YamlForm from "components/forms/YamlForm";
-import { handleConfigKeys } from "util/storagePoolForm";
+import {
+  cephReplicatorConfigPrefix,
+  handleConfigKeys,
+} from "util/storagePoolForm";
 import DocLink from "components/DocLink";
 import StoragePoolFormCeph from "./StoragePoolFormCeph";
 import StoragePoolFormZFS from "./StoragePoolFormZFS";
@@ -90,6 +93,17 @@ export const toStoragePool = (
         [getPoolKey("ceph_osd_pool_name")]: hasRemoteDropSource
           ? values.ceph_osd_pool_name
           : undefined,
+        ...Object.fromEntries(
+          (values.ceph_replicators ?? [])
+            .filter(
+              ({ project, peerSite }) =>
+                project.trim() !== "" && peerSite.trim() !== "",
+            )
+            .map(({ project, peerSite }) => [
+              `${cephReplicatorConfigPrefix}${project.trim()}`,
+              peerSite.trim(),
+            ]),
+        ),
       };
     }
     if (isCephFSDriver(values)) {
@@ -209,7 +223,9 @@ export const toStoragePool = (
   const excludeConfigKeys = new Set(handleConfigKeys);
   const missingConfigFields = Object.fromEntries(
     Object.entries(values.barePool?.config ?? {}).filter(
-      (e) => !excludeConfigKeys.has(e[0]),
+      ([key]) =>
+        !excludeConfigKeys.has(key) &&
+        !key.startsWith(cephReplicatorConfigPrefix),
     ),
   );
 
@@ -220,8 +236,11 @@ export const toStoragePool = (
     driver: values.driver,
     config: {
       ...missingConfigFields,
-      source: values.source,
       ...getConfig(),
+      ...((isCephDriver(values) || isCephFSDriver(values)) &&
+      hasRemoteDropSource
+        ? {}
+        : { source: values.source }),
     },
   };
 };

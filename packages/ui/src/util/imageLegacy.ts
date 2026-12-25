@@ -12,16 +12,33 @@ const streamsIndex = (server: string): string => {
   return `${server.replace(/\/$/, "")}/streams/v1/images.json`;
 };
 
+export interface LegacyImageSource {
+  label: string;
+  server: string;
+}
+
+export const legacyImageSources: LegacyImageSource[] = [
+  {
+    label: "Linux Containers",
+    server: linuxContainersServer,
+  },
+];
+
 // fetching directly from hard coded indexes and servers,
 // layering any user-defined simplestreams servers on top of the defaults
+// when a server is passed, only images from that source are loaded
 export const loadRemoteImagesLegacy = async (
   userServers: ImageServer[] = [],
+  server?: string,
 ): Promise<RemoteImagesResult> => {
   // keep the Incendio default server(s) and add user-configured servers on top
-  const servers: { url: string; name: string | undefined }[] = [
+  const allServers: { url: string; name: string | undefined }[] = [
     { url: linuxContainersServer, name: undefined },
-    ...userServers.map((server) => ({ url: server.url, name: server.name })),
+    ...userServers.map((item) => ({ url: item.url, name: item.name })),
   ];
+  const servers = server
+    ? allServers.filter((item) => item.url === server)
+    : allServers;
 
   const results = await Promise.all(
     servers.map(async ({ url, name }) =>
@@ -29,10 +46,14 @@ export const loadRemoteImagesLegacy = async (
     ),
   );
 
-  const images = results.flatMap((result) => result.images);
-  const errors = results.map((result) => result.error).filter((e) => e !== "");
+  const errors = results
+    .map((result) => result.error)
+    .filter((error) => error !== "");
 
-  return { images, error: errors.join(". ") };
+  return {
+    images: results.flatMap((result) => result.images),
+    error: errors.join(". "),
+  };
 };
 
 const loadImageJson = async (

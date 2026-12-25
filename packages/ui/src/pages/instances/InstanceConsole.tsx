@@ -3,7 +3,6 @@ import {
   ActionButton,
   Button,
   EmptyState,
-  Icon,
   Notification,
   RadioInput,
   useNotify,
@@ -25,6 +24,7 @@ import { useOperations } from "context/operationsProvider";
 import { findOperation } from "util/operations";
 import { useIsMinimalConsole } from "util/minimalConsole";
 import { fetchInstanceConsoleScreenshot } from "api/instances";
+import DsIcon from "components/DsIcon";
 
 interface Props {
   instance: LxdInstance;
@@ -222,7 +222,7 @@ const InstanceConsole: FC<Props> = ({ instance }) => {
                 handleConnection();
               }}
             >
-              <Icon name="connected" />
+              <DsIcon icon="connected" />
               <span>Reconnect</span>
             </Button>
           )}
@@ -256,7 +256,7 @@ const InstanceConsole: FC<Props> = ({ instance }) => {
                   handleConnection();
                 }}
               >
-                <Icon name="connected" />
+                <DsIcon icon="connected" />
                 <span>Reconnect</span>
               </Button>
             )}
@@ -278,7 +278,7 @@ const InstanceConsole: FC<Props> = ({ instance }) => {
                   }}
                   hasIcon
                 >
-                  <Icon name="fullscreen" />
+                  <DsIcon icon="fullscreen" />
                   <span>Fullscreen</span>
                 </Button>
                 {hasConsoleScreenshot && (
@@ -293,7 +293,7 @@ const InstanceConsole: FC<Props> = ({ instance }) => {
                     onClick={handleScreenshot}
                     hasIcon
                   >
-                    <Icon name="screenshot" />
+                    <DsIcon icon="screenshot" />
                     <span>Screenshot</span>
                   </Button>
                 )}
@@ -307,7 +307,7 @@ const InstanceConsole: FC<Props> = ({ instance }) => {
       {isGraphic && !isRunning && (
         <EmptyState
           className="empty-state"
-          image={<Icon name="pods" className="empty-state-icon" />}
+          image={<DsIcon icon="pods" className="empty-state-icon" />}
           title="Instance stopped"
         >
           <p>Start the instance to access the graphic console.</p>

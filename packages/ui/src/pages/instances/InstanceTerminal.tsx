@@ -16,7 +16,6 @@ import Xterm from "components/Xterm";
 import type { Terminal } from "@xterm/xterm";
 import {
   EmptyState,
-  Icon,
   Notification,
   useListener,
   Spinner,
@@ -37,6 +36,7 @@ import {
 } from "util/instanceTerminal";
 import { isWindowsInstance } from "util/instances";
 import StartInstanceBtn from "./actions/StartInstanceBtn";
+import DsIcon from "components/DsIcon";
 
 const XTERM_OPTIONS = {
   theme: {
@@ -366,7 +366,7 @@ const InstanceTerminal: FC<Props> = ({ instance, refreshInstance }) => {
               disabled={isLoading || !controlWs}
               hasIcon
             >
-              <Icon name="fullscreen" />
+              <DsIcon icon="fullscreen" />
               <span>Fullscreen</span>
             </Button>
             <ReconnectTerminalBtn
@@ -424,7 +424,7 @@ const InstanceTerminal: FC<Props> = ({ instance, refreshInstance }) => {
       {!displayConsole && (
         <EmptyState
           className="empty-state"
-          image={<Icon name="pods" className="empty-state-icon" />}
+          image={<DsIcon icon="pods" className="empty-state-icon" />}
           title={isBooting ? "Instance starting" : "Instance stopped"}
         >
           <p>

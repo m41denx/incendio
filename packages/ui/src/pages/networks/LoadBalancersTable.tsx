@@ -1,5 +1,5 @@
 import { type FC } from "react";
-import { Icon, MainTable, Tooltip } from "@canonical/react-components";
+import { MainTable, Tooltip } from "@canonical/react-components";
 import type { LxdNetwork } from "types/network";
 import DeleteLoadBalancerBtn from "pages/networks/actions/DeleteLoadBalancerBtn";
 import type { LxdLoadBalancer } from "types/loadBalancers";
@@ -8,6 +8,7 @@ import LoadBalancerPoolChip from "pages/networks/LoadBalancerPoolChip";
 import EditLoadBalancerBtn from "pages/networks/actions/EditLoadBalancerBtn";
 import { isLegacyLoadBalancer } from "util/loadBalancers";
 import { useSupportedFeatures } from "context/useSupportedFeatures";
+import DsIcon from "components/DsIcon";
 
 interface Props {
   network: LxdNetwork;
@@ -114,7 +115,7 @@ const LoadBalancersTable: FC<Props> = ({ network, loadBalancers, project }) => {
                       </>
                     }
                   >
-                    <Icon name="warning" className="u-margin--left" />
+                    <DsIcon icon="warning" className="u-margin--left" />
                   </Tooltip>
                 </>
               ) : null}

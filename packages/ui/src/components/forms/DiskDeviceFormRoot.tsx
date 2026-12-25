@@ -25,6 +25,7 @@ import { isDeviceModified } from "util/formChangeCount";
 import StoragePoolSizeAvailable from "./StoragePoolSizeAvailable";
 import { getInstanceClusterMember } from "util/instances";
 import { useSupportedFeatures } from "context/useSupportedFeatures";
+import DsIcon from "components/DsIcon";
 
 interface Props {
   formik: InstanceAndProfileFormikProps;
@@ -123,7 +124,7 @@ const DiskDeviceFormRoot: FC<Props> = ({
                     disabled={!!formik.values.editRestriction}
                     dense
                   >
-                    <Icon name="close" className="clear-configuration-icon" />
+                    <DsIcon icon="close" />
                     <span>Clear</span>
                   </Button>
                 ) : (
@@ -139,7 +140,7 @@ const DiskDeviceFormRoot: FC<Props> = ({
                     hasIcon
                     disabled={!!formik.values.editRestriction}
                   >
-                    <Icon name="edit" />
+                    <DsIcon icon="edit" />
                     <span>Edit</span>
                   </Button>
                 )}
@@ -181,7 +182,7 @@ const DiskDeviceFormRoot: FC<Props> = ({
                     hasIcon
                     disabled={!!formik.values.editRestriction}
                   >
-                    <Icon name="edit" />
+                    <DsIcon icon="edit" />
                   </Button>
                 )}
               </>
@@ -233,7 +234,7 @@ const DiskDeviceFormRoot: FC<Props> = ({
                   hasIcon
                   disabled={!!formik.values.editRestriction}
                 >
-                  <Icon name="edit" />
+                  <DsIcon icon="edit" />
                 </Button>
               </>
             ),
@@ -285,7 +286,7 @@ const DiskDeviceFormRoot: FC<Props> = ({
                         hasIcon
                         disabled={!!formik.values.editRestriction}
                       >
-                        <Icon name="edit" />
+                        <DsIcon icon="edit" />
                       </Button>
                     </>
                   ),

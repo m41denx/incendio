@@ -5,7 +5,6 @@ import { queryKeys } from "util/queryKeys";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ConfirmationButton,
-  Icon,
   useNotify,
   useToastNotification,
 } from "@canonical/react-components";
@@ -17,6 +16,7 @@ import { deleteNetworkAcl } from "api/network-acls";
 import { ROOT_PATH } from "util/rootPath";
 import { useSupportedFeatures } from "context/useSupportedFeatures";
 import { useEventQueue } from "context/eventQueue";
+import DsIcon from "components/DsIcon";
 
 interface Props {
   networkAcl: LxdNetworkAcl;
@@ -139,7 +139,7 @@ const DeleteNetworkAclBtn: FC<Props> = ({ networkAcl, project }) => {
       shiftClickEnabled
       showShiftClickHint
     >
-      {!isSmallScreen && <Icon name="delete" />}
+      {!isSmallScreen && <DsIcon icon="delete" />}
       <span>Delete ACL</span>
     </ConfirmationButton>
   );

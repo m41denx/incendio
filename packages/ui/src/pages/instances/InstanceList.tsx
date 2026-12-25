@@ -4,7 +4,6 @@ import {
   Col,
   CustomLayout,
   EmptyState,
-  Icon,
   Row,
   ScrollableTable,
   Spinner,
@@ -97,6 +96,7 @@ import InstanceCreationProgress from "components/InstanceCreationProgress";
 import { useSettings } from "context/useSettings";
 import { isClusteredServer } from "util/settings";
 import { ROOT_PATH } from "util/rootPath";
+import DsIcon from "components/DsIcon";
 
 const loadHidden = () => {
   const saved = localStorage.getItem("instanceListHiddenColumns");
@@ -765,7 +765,7 @@ const InstanceList: FC = () => {
                   disabled={!!createInstanceRestriction}
                   title={createInstanceRestriction}
                 >
-                  {!isSmallScreen && <Icon name="plus" light />}
+                  {!isSmallScreen && <DsIcon icon="plus" />}
                   <span>{createButtonLabel}</span>
                 </Button>
               </PageHeader.BaseActions>
@@ -872,7 +872,7 @@ const InstanceList: FC = () => {
             {!hasInstances && (
               <EmptyState
                 className="empty-state"
-                image={<Icon name="pods" className="empty-state-icon" />}
+                image={<DsIcon icon="pods" className="empty-state-icon" />}
                 title="No instances found"
               >
                 <p>

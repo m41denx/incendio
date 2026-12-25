@@ -2,17 +2,16 @@ import { PLACEMENT_GROUP_KEY } from "util/placementGroups";
 import type { FC } from "react";
 import { Button, Icon, Input } from "@canonical/react-components";
 import type { InstanceAndProfileFormikProps } from "types/forms/instanceAndProfileFormProps";
-import type { EditInstanceFormValues } from "types/forms/instanceAndProfile";
+import type {
+  EditInstanceFormValues,
+  UserPropertyFormValues,
+} from "types/forms/instanceAndProfile";
 import { getConfigurationRowBase } from "components/ConfigurationRow";
 import ScrollableConfigurationTable from "components/forms/ScrollableConfigurationTable";
 import { focusField } from "util/formFields";
 import { ensureEditMode } from "util/editMode";
 
-export interface UserPropertyFormValues {
-  name: string;
-  value: string;
-  nameEditable: boolean;
-}
+export type { UserPropertyFormValues };
 
 export const userPropPrefix = "user.";
 

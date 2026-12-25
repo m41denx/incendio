@@ -34,8 +34,3 @@
     @include incendio-icon-kubernetes-themed;
   }
 }
-
-.p-icon--info--notification {
-  @extend %icon;
-  @include vf-icon-info-coloured-themed;
-}

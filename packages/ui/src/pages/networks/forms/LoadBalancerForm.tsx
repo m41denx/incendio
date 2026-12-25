@@ -3,7 +3,6 @@ import {
   Button,
   Col,
   Form,
-  Icon,
   Input,
   Label,
   Notification,
@@ -26,6 +25,7 @@ import LoadBalancerPortsForm from "pages/networks/forms/LoadBalancerPortsForm";
 import LoadBalancerBackendsForm from "pages/networks/forms/LoadBalancerBackendsForm";
 import type { LxdLoadBalancer } from "types/loadBalancers";
 import { useSupportedFeatures } from "context/useSupportedFeatures";
+import DsIcon from "components/DsIcon";
 
 export const toLoadBalancer = (
   values: LoadBalancerFormValues,
@@ -262,7 +262,7 @@ const LoadBalancerForm: FC<Props> = ({ formik, isEdit, network }) => {
             )}
             <div>
               <Button hasIcon onClick={addPort} type="button">
-                <Icon name="plus" />
+                <DsIcon icon="plus" />
                 <span>Add port</span>
               </Button>
             </div>

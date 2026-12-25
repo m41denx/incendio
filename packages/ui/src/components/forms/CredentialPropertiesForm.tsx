@@ -1,17 +1,16 @@
 import type { FC } from "react";
 import { Button, Icon, Input } from "@canonical/react-components";
 import type { InstanceAndProfileFormikProps } from "types/forms/instanceAndProfileFormProps";
-import type { EditInstanceFormValues } from "types/forms/instanceAndProfile";
+import type {
+  CredentialPropertyFormValues,
+  EditInstanceFormValues,
+} from "types/forms/instanceAndProfile";
 import { getConfigurationRowBase } from "components/ConfigurationRow";
 import ScrollableConfigurationTable from "components/forms/ScrollableConfigurationTable";
 import { focusField } from "util/formFields";
 import { ensureEditMode } from "util/editMode";
 
-export interface CredentialPropertyFormValues {
-  name: string;
-  value: string;
-  nameEditable: boolean;
-}
+export type { CredentialPropertyFormValues };
 
 // SMBIOS Type 11 strings and systemd credentials are free-form key/value config
 // keys (smbios11.<name>, systemd.credential.<name>,

@@ -2,7 +2,7 @@ import type { LxdImage, RemoteImage } from "types/image";
 import type { LxdStorageVolume } from "types/storage";
 import { capitalizeFirstLetter } from "./helpers";
 import { instanceCreationTypes } from "./instanceOptions";
-import { getArchitectureDisplayName } from "./architectures";
+import { getArchitectureDisplayName } from "util/architectures";
 
 export const isVmOnlyImage = (image: RemoteImage): boolean | undefined => {
   if (image.server === LOCAL_ISO || image.type === "virtual-machine") {

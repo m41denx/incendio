@@ -38,6 +38,7 @@ import { getReportBugURL } from "util/reportBug";
 import DocLink from "components/DocLink";
 import AuthenticationTlsStepper from "./AuthenticationTlsStepper";
 import { isAdmin } from "util/permissions";
+import DsIcon from "components/DsIcon";
 
 const initialiseOpenNavMenus = (location: Location) => {
   const openPermissions =
@@ -122,6 +123,7 @@ const Navigation: FC = () => {
   const isBearerToken = authMethod === AUTH_METHOD.BEARER;
   const isClustered = useIsClustered();
   const hasAdminPermissions = isAdmin();
+  const loggedInUserIcon = authIcon(authMethod);
 
   const { data: isRunningIncusOS = false } = useQuery({
     queryKey: [queryKeys.osCheck],
@@ -276,7 +278,7 @@ const Navigation: FC = () => {
                   aria-label="close navigation"
                   onClick={hardToggleMenu}
                 >
-                  <Icon name="close" />
+                  <DsIcon icon="close" />
                 </Button>
               </div>
             </div>
@@ -306,9 +308,9 @@ const Navigation: FC = () => {
                           title={`Overview (${projectName})`}
                           onClick={softToggleMenu}
                         >
-                          <Icon
+                          <DsIcon
                             className="is-light p-side-navigation__icon"
-                            name="switcher-dashboard"
+                            icon="switcher-dashboard"
                           />{" "}
                           Overview
                         </NavLink>
@@ -319,9 +321,9 @@ const Navigation: FC = () => {
                           title={`Instances (${projectName})`}
                           onClick={softToggleMenu}
                         >
-                          <Icon
+                          <DsIcon
                             className="is-light p-side-navigation__icon"
-                            name="pods"
+                            icon="pods"
                           />{" "}
                           Instances
                         </NavLink>
@@ -334,9 +336,9 @@ const Navigation: FC = () => {
                           disabled={isAllProjects}
                           onClick={softToggleMenu}
                         >
-                          <Icon
+                          <DsIcon
                             className="is-light p-side-navigation__icon"
-                            name="repository"
+                            icon="repository"
                           />{" "}
                           Profiles
                         </NavLink>
@@ -573,9 +575,9 @@ const Navigation: FC = () => {
                           disabled={isAllProjects}
                           onClick={softToggleMenu}
                         >
-                          <Icon
+                          <DsIcon
                             className="is-light p-side-navigation__icon"
-                            name="switcher-environments"
+                            icon="switcher-environments"
                           />{" "}
                           Configuration
                         </NavLink>
@@ -587,9 +589,9 @@ const Navigation: FC = () => {
                           disabled={isAllProjects}
                           onClick={softToggleMenu}
                         >
-                          <Icon
+                          <DsIcon
                             className="is-light p-side-navigation__icon"
-                            name="statistics"
+                            icon="statistics"
                           />{" "}
                           Usage
                         </NavLink>
@@ -602,9 +604,9 @@ const Navigation: FC = () => {
                             disabled={isAllProjects}
                             onClick={softToggleMenu}
                           >
-                            <Icon
+                            <DsIcon
                               className="is-light p-side-navigation__icon"
-                              name="user"
+                              icon="user"
                             />{" "}
                             Access
                           </NavLink>
@@ -756,9 +758,9 @@ const Navigation: FC = () => {
                               `${ROOT_PATH}/ui/network-integration`,
                             ]}
                           >
-                            <Icon
+                            <DsIcon
                               className="is-light p-side-navigation__icon"
-                              name="connected"
+                              icon="connected"
                             />{" "}
                             Interconnect
                           </NavLink>
@@ -770,9 +772,9 @@ const Navigation: FC = () => {
                           title={`Operations (${projectName})`}
                           onClick={softToggleMenu}
                         >
-                          <Icon
+                          <DsIcon
                             className="is-light p-side-navigation__icon"
-                            name="status"
+                            icon="status"
                           />{" "}
                           Operations
                         </NavLink>
@@ -785,9 +787,9 @@ const Navigation: FC = () => {
                             onClick={softToggleMenu}
                             activeUrlMatches={[`${ROOT_PATH}/ui/warnings`]}
                           >
-                            <Icon
+                            <DsIcon
                               className="is-light p-side-navigation__icon"
-                              name="warning-grey"
+                              icon="warning"
                             />{" "}
                             Warnings
                           </NavLink>
@@ -994,9 +996,9 @@ const Navigation: FC = () => {
                             onClick={softToggleMenu}
                             ignoreUrlMatches={["operations"]}
                           >
-                            <Icon
+                            <DsIcon
                               className="is-light p-side-navigation__icon"
-                              name="desktop"
+                              icon="desktop"
                             />{" "}
                             OS
                           </NavLink>
@@ -1014,7 +1016,7 @@ const Navigation: FC = () => {
                           className="p-button has-icon sso-login-button"
                           href={`${ROOT_PATH}/oidc/login`}
                         >
-                          <Icon name="security" />
+                          <DsIcon icon="security" />
                           <span>Login with SSO instead</span>
                         </a>
                       )}
@@ -1049,10 +1051,12 @@ const Navigation: FC = () => {
                         title={`${loggedInUserName} (${loggedInUserID})`}
                         onClick={softToggleMenu}
                       >
-                        <Icon
-                          className="p-side-navigation__icon is-dark"
-                          name={authIcon(authMethod)}
-                        />
+                        {loggedInUserIcon && (
+                          <DsIcon
+                            className="p-side-navigation__icon is-dark"
+                            icon={loggedInUserIcon}
+                          />
+                        )}
                         <div className="u-truncate">{loggedInUserName}</div>
                       </NavLink>
                     </SideNavigationItem>
@@ -1063,11 +1067,11 @@ const Navigation: FC = () => {
                       title="Documentation"
                       docPath="/"
                     >
-                      <Icon
+                      <DsIcon
                         className={classnames("p-side-navigation__icon", {
                           "is-light": isAuthenticated,
                         })}
-                        name="book"
+                        icon="book"
                       />
                       Documentation
                     </DocLink>
@@ -1080,11 +1084,11 @@ const Navigation: FC = () => {
                       rel="noopener noreferrer"
                       title="Discussion"
                     >
-                      <Icon
+                      <DsIcon
                         className={classnames("p-side-navigation__icon", {
                           "is-light": isAuthenticated,
                         })}
-                        name="share"
+                        icon="share"
                       />
                       Discussion
                     </a>
@@ -1097,11 +1101,11 @@ const Navigation: FC = () => {
                       rel="noopener noreferrer"
                       title="Report a bug"
                     >
-                      <Icon
+                      <DsIcon
                         className={classnames("p-side-navigation__icon", {
                           "is-light": isAuthenticated,
                         })}
-                        name="submit-bug"
+                        icon="bug"
                       />
                       Report a bug
                     </a>
@@ -1121,9 +1125,9 @@ const Navigation: FC = () => {
                           softToggleMenu();
                         }}
                       >
-                        <Icon
+                        <DsIcon
                           className="is-light p-side-navigation__icon p-side-logout"
-                          name="export"
+                          icon="export"
                         />
                         Log out
                       </a>

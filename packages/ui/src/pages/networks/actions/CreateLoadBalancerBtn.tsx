@@ -1,9 +1,9 @@
 import type { FC } from "react";
-import { Button, Icon } from "@canonical/react-components";
 import {
   mediumScreenBreakpoint,
   useIsScreenBelow,
 } from "context/useIsScreenBelow";
+import { Button } from "@canonical/react-components";
 import { useNetworkEntitlements } from "util/entitlements/networks";
 import type { LxdNetwork } from "types/network";
 import classnames from "classnames";
@@ -12,6 +12,7 @@ import { ROOT_PATH } from "util/rootPath";
 import { useLoadBalancerPools } from "context/useLoadBalancerPools";
 import { useCurrentProject } from "context/useCurrentProject";
 import { useSupportedFeatures } from "context/useSupportedFeatures";
+import DsIcon from "components/DsIcon";
 
 interface Props {
   network: LxdNetwork;
@@ -67,7 +68,7 @@ const CreateLoadBalancerBtn: FC<Props> = ({
       disabled={!canEditNetwork(network) || !poolPrerequisiteMet}
       title={getTitle()}
     >
-      {hasIcon && <Icon name="plus" light />}
+      {hasIcon && <DsIcon icon="plus" />}
       <span>
         {isEmptyState || !isMediumScreen ? "Create load balancer" : "Create"}
       </span>

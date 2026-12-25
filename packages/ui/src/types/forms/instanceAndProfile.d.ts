@@ -2,8 +2,18 @@ import type { InstanceIconType } from "types/instance";
 import type { RemoteImage } from "types/image";
 import type { CpuLimit, MemoryLimit } from "types/limits";
 import type { FormDevice } from "types/formDevice";
-import type { UserPropertyFormValues } from "components/forms/UserPropertiesForm";
-import type { CredentialPropertyFormValues } from "components/forms/CredentialPropertiesForm";
+
+export interface UserPropertyFormValues {
+  name: string;
+  value: string;
+  nameEditable: boolean;
+}
+
+export interface CredentialPropertyFormValues {
+  name: string;
+  value: string;
+  nameEditable: boolean;
+}
 
 export interface BootFormValues {
   boot_autostart?: string;

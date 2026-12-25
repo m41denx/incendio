@@ -1,7 +1,6 @@
 import type { FC } from "react";
 import {
   EmptyState,
-  Icon,
   MainTable,
   Row,
   ScrollableTable,
@@ -24,6 +23,7 @@ import LocalPeeringTargetWarning from "pages/networks/LocalPeeringTargetWarning"
 import { Link } from "react-router-dom";
 import { ROOT_PATH } from "util/rootPath";
 import InlineExplanation from "components/InlineExplanation";
+import DsIcon from "components/DsIcon";
 
 interface Props {
   network: LxdNetwork;
@@ -175,7 +175,7 @@ const NetworkPeers: FC<Props> = ({ network, project }) => {
         {!hasNetworkPeers && (
           <EmptyState
             className="empty-state"
-            image={<Icon className="empty-state-icon" name="exposed" />}
+            image={<DsIcon className="empty-state-icon" icon="exposed" />}
             title="No peerings found"
           >
             <p>There are no peerings in this network and project.</p>

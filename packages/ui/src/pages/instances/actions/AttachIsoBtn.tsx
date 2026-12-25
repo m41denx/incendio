@@ -7,7 +7,6 @@ import {
   ContextualMenu,
   useToastNotification,
   usePortal,
-  Icon,
 } from "@canonical/react-components";
 import {
   getInstanceEditValues,
@@ -31,6 +30,7 @@ import {
   ISO_VOLUME_NAME,
 } from "util/devices";
 import { useProfiles } from "context/useProfiles";
+import DsIcon from "components/DsIcon";
 
 interface Props {
   instance: LxdInstance;
@@ -167,7 +167,7 @@ const AttachIsoBtn: FC<Props> = ({ instance }) => {
         disabled={!!disabledReason || isLoading}
         title={disabledReason}
       >
-        <Icon name="iso" />
+        <DsIcon icon="iso" />
         <span>Attach ISO</span>
       </ActionButton>
       {attachedIsos.length > 0 && (

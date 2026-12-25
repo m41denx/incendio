@@ -1,5 +1,5 @@
 import { type FC } from "react";
-import { EmptyState, Icon, Row } from "@canonical/react-components";
+import { EmptyState, Row } from "@canonical/react-components";
 import { useSearchParams } from "react-router-dom";
 import type { LxdInstance } from "types/instance";
 import { isInstanceRunning } from "util/instanceStatus";
@@ -10,6 +10,7 @@ import { instanceFileTarget } from "api/files";
 import FileExplorer from "components/fileExplorer/FileExplorer";
 import { InstanceRichChip } from "./InstanceRichChip";
 import StartInstanceBtn from "./actions/StartInstanceBtn";
+import DsIcon from "components/DsIcon";
 
 interface Props {
   instance: LxdInstance;
@@ -25,8 +26,8 @@ const InstanceFileExplorer: FC<Props> = ({ instance }) => {
     return (
       <EmptyState
         className="empty-state"
-        image={<Icon name="containers" className="empty-state-icon" />}
         title="Instance stopped"
+        image={<DsIcon icon="containers" className="empty-state-icon" />}
       >
         <p>Start the VM to browse files.</p>
         <StartInstanceBtn

@@ -35,7 +35,7 @@
   "dependencies": {
     "@canonical/design-tokens": "0.43.0",
     "@canonical/ds-assets": "0.44.1",
-    "@canonical/react-components": "4.12.0",
+    "@canonical/react-components": "4.14.0",
     "@canonical/react-ds-global": "0.44.1",
     "@canonical/react-ds-global-form": "0.44.1",
     "@canonical/styles": "0.44.1",
@@ -59,7 +59,7 @@
     "react-dom": "19.2.8",
     "react-router": "7.18.2",
     "react-router-dom": "7.18.2",
-    "vanilla-framework": "4.59.0",
+    "vanilla-framework": "4.61.0",
     "yup": "1.7.1"
   },
   "devDependencies": {

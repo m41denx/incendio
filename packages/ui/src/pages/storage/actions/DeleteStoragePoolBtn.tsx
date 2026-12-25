@@ -1,7 +1,6 @@
 import { useState, type FC } from "react";
 import {
   ConfirmationButton,
-  Icon,
   useNotify,
   useToastNotification,
 } from "@canonical/react-components";
@@ -18,6 +17,7 @@ import { ROOT_PATH } from "util/rootPath";
 import { useSupportedFeatures } from "context/useSupportedFeatures";
 import { useEventQueue } from "context/eventQueue";
 import StoragePoolRichChip from "../StoragePoolRichChip";
+import DsIcon from "components/DsIcon";
 
 interface Props {
   pool: LxdStoragePool;
@@ -146,7 +146,7 @@ const DeleteStoragePoolBtn: FC<Props> = ({
       disabled={Boolean(disabledReason()) || isLoading}
       onHoverText={disabledReason()}
     >
-      {(!isSmallScreen || !shouldExpand) && <Icon name="delete" />}
+      {(!isSmallScreen || !shouldExpand) && <DsIcon icon="delete" />}
       {shouldExpand && <span>Delete pool</span>}
     </ConfirmationButton>
   );
