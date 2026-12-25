@@ -1,3 +1,20 @@
+## 0.22-p20
+## What's Changed
+> **Needs Incus 7.7 or newer for the new features.** On older servers they stay hidden and the rest of the UI works as before.
+
+### ✨ New Features
+- (feat) **Incus 7.7** support:
+  - Virtual machines: **kernel command line override** (`boot.kernel.cmdline`) in Boot settings for direct Linux boot; `boot.pxe` now notes it must be set directly on the VM rather than inherited from a profile
+  - Migration: **leave source VM paused** (`keep_paused`) option when live-migrating a running VM to a remote cluster
+  - Storage: **import custom volume backups from a remote URL** alongside local file upload, and **`restricted.backups.servers`** in project instance restrictions
+  - Storage: **LVM snapshot CoW chunk size** (`volume.lvm.snapshots.chunk_size` on non-thinpool LVM pools and `lvm.snapshots.chunk_size` on volumes)
+  - Networks: **asymmetric private VLAN ingress ID** (`vlan.ingress`) on `physical` networks and bridged NIC devices (plus `vlan` and `security.mac_filtering` on bridged NICs)
+  - Devices: **PCIe Resizable BAR** (`rebar.0.size`–`rebar.5.size`) on PCI and physical GPU devices for VMs
+
+### 📦 Other changes
+- (fix) Networks: **IPAM** links each allocation's network to its own project (`allocation.project`) so allocations on shared networks no longer point to the active project
+- (fix) Devices: skip metadata placeholder keys (such as `rebar.<N>.size` on Incus 7.7+) in Custom devices so broken template inputs are not rendered
+
 ## 0.22-p19
 ## What's Changed
 > **Needs Incus 7.6 or newer for the new features.** On older servers they stay hidden and the rest of the UI works as before.
