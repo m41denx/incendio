@@ -25,6 +25,8 @@ import { ROOT_PATH } from "util/rootPath";
 import { useSupportedFeatures } from "context/useSupportedFeatures";
 import { useEventQueue } from "context/eventQueue";
 import ResourceLabel from "components/ResourceLabel";
+import { useEscCallback } from "context/useEscCallback";
+import LocalPeeringExplanationTooltip from "pages/networks/LocalPeeringExplanationTooltip";
 
 interface Props {
   network: LxdNetwork;
@@ -39,10 +41,14 @@ const CreateLocalPeeringPanel: FC<Props> = ({ network }) => {
   const controllerState = useState<AbortController | null>(null);
   const { hasStorageAndNetworkOperations } = useSupportedFeatures();
   const eventQueue = useEventQueue();
+
   const closePanel = () => {
     panelParams.clear();
     notify.clear();
   };
+
+  useEscCallback(closePanel);
+
   const networkURL = `${ROOT_PATH}/ui/project/${encodeURIComponent(project)}/network/${encodeURIComponent(network.name)}`;
   const projectOtherLabel = "Manually enter project";
   const networkOtherLabel = "Manually enter network";
@@ -313,7 +319,11 @@ const CreateLocalPeeringPanel: FC<Props> = ({ network }) => {
     <>
       <SidePanel>
         <SidePanel.Header>
-          <SidePanel.HeaderTitle>Create peering</SidePanel.HeaderTitle>
+          <SidePanel.HeaderTitle>
+            <LocalPeeringExplanationTooltip>
+              Create peering
+            </LocalPeeringExplanationTooltip>
+          </SidePanel.HeaderTitle>
         </SidePanel.Header>
         <NotificationRow className="u-no-padding" />
         <SidePanel.Content className="u-no-padding">

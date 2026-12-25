@@ -1,4 +1,4 @@
-import { Fragment, useEffect, type FC } from "react";
+import { useEffect, type FC } from "react";
 import {
   Button,
   EmptyState,
@@ -16,7 +16,7 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import NotificationRow from "components/NotificationRow";
-import HelpLink from "components/HelpLink";
+import NetworkExplanationTooltip from "pages/networks/NetworkExplanationTooltip";
 import NetworkForwardCount from "pages/networks/NetworkForwardCount";
 import { useIsScreenBelow } from "context/useIsScreenBelow";
 import {
@@ -141,8 +141,8 @@ const NetworkList: FC = () => {
       if (
         !filters.queries.every(
           (q) =>
-            network.name.toLowerCase().includes(q) ||
-            network.description?.toLowerCase().includes(q),
+            network.name.toLowerCase().includes(q.toLowerCase()) ||
+            network.description?.toLowerCase().includes(q.toLowerCase()),
         )
       ) {
         return false;
@@ -178,6 +178,7 @@ const NetworkList: FC = () => {
 
       return {
         key: network.name + network.memberName,
+        className: "u-row",
         columns: [
           {
             content: <Link to={href}>{network.name}</Link>,
@@ -284,12 +285,7 @@ const NetworkList: FC = () => {
         <PageHeader>
           <PageHeader.Left>
             <PageHeader.Title>
-              <HelpLink
-                docPath="/explanation/networks/"
-                title="Learn more about networking"
-              >
-                Networks
-              </HelpLink>
+              <NetworkExplanationTooltip>Networks</NetworkExplanationTooltip>
             </PageHeader.Title>
             <PageHeader.Search>
               <NetworkSearchFilter key={searchParams.get("search")} />

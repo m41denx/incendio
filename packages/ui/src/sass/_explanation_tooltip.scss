@@ -1,0 +1,45 @@
+.explanation-tooltip-wrapper {
+  align-items: center;
+  display: flex;
+  gap: $spv--small;
+}
+
+.explanation-tooltip-icon {
+  height: 1rem !important;
+  width: 1rem !important;
+}
+
+.explanation-tooltip-wrapper--inline {
+  display: inline-flex;
+}
+
+.explanation-tooltip {
+  display: flex;
+  flex-direction: column;
+  gap: $spv--small;
+}
+
+.explanation-tooltip-portal .p-tooltip__message {
+  max-width: min(calc(60vw - 2rem), 30rem);
+  white-space: normal;
+  width: max-content;
+}
+
+.inline-explanation-bar {
+  align-items: flex-start;
+  display: flex;
+  justify-content: space-between;
+  margin-right: $sph--x-large;
+
+  p:first-child {
+    margin-bottom: $spv--small;
+  }
+
+  .network-create-action-btn {
+    margin-left: $sph--large;
+  }
+}
+
+.inline-explanation-wrap {
+  white-space: nowrap;
+}

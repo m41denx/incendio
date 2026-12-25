@@ -1,20 +1,13 @@
 import type { FC } from "react";
 import type { MainTableRow } from "@canonical/react-components/dist/components/MainTable/MainTable";
-import {
-  MainTable,
-  Notification,
-  Spinner,
-  useNotify,
-} from "@canonical/react-components";
-import { useQuery } from "@tanstack/react-query";
-import { fetchConfigOptions } from "api/server";
+import { MainTable, Spinner, useNotify } from "@canonical/react-components";
 import NotificationRow from "components/NotificationRow";
 import { useSupportedFeatures } from "context/useSupportedFeatures";
+import { useConfigOptions } from "context/useConfigOptions";
 import { useClusteredSettings } from "context/useClusteredSettings";
 import SsoNotification from "pages/permissions/SsoNotification";
 import { getSettingRow } from "pages/settings/SettingsRow";
 import { toConfigFields } from "util/config";
-import { queryKeys } from "util/queryKeys";
 import { getConfigFieldClusteredValue } from "util/settings";
 
 interface Props {
@@ -23,16 +16,9 @@ interface Props {
 
 const OidcConfigurationForm: FC<Props> = ({ closeModal }: Props) => {
   const notify = useNotify();
-  const {
-    hasMetadataConfiguration,
-    settings,
-    isSettingsLoading,
-    settingsError,
-  } = useSupportedFeatures();
-  const { data: configOptions, isLoading: isConfigOptionsLoading } = useQuery({
-    queryKey: [queryKeys.configOptions],
-    queryFn: async () => fetchConfigOptions(hasMetadataConfiguration),
-  });
+  const { settings, isSettingsLoading, settingsError } = useSupportedFeatures();
+  const { data: configOptions, isLoading: isConfigOptionsLoading } =
+    useConfigOptions();
   const {
     data: clusteredSettings = [],
     isLoading: isClusteredSettingsLoading,
@@ -86,19 +72,11 @@ const OidcConfigurationForm: FC<Props> = ({ closeModal }: Props) => {
 
   return (
     <>
-      {!hasMetadataConfiguration && (
-        <Notification
-          severity="caution"
-          title="Get access to SSO configuration settings"
-          titleElement="h2"
-        >
-          Update to LXD v5.19.0 or later to access these settings
-        </Notification>
-      )}
       <SsoNotification />
       <NotificationRow className="u-no-padding" />
       <MainTable
         id="settings-table"
+        className="oidc-configuration-table"
         headers={headers}
         rows={rows}
         emptyStateMsg="No data to display"

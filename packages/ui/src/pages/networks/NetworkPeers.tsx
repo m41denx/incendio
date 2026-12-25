@@ -23,6 +23,7 @@ import ProjectRichChip from "pages/projects/ProjectRichChip";
 import LocalPeeringTargetWarning from "pages/networks/LocalPeeringTargetWarning";
 import { Link } from "react-router-dom";
 import { ROOT_PATH } from "util/rootPath";
+import InlineExplanation from "components/InlineExplanation";
 
 interface Props {
   network: LxdNetwork;
@@ -60,6 +61,7 @@ const NetworkPeers: FC<Props> = ({ network, project }) => {
   const rows = localPeerings.map((localPeering) => {
     return {
       key: localPeering.name,
+      className: "u-row",
       columns: [
         {
           content: localPeering.name,
@@ -141,7 +143,16 @@ const NetworkPeers: FC<Props> = ({ network, project }) => {
     <>
       <LocalPeeringWarning network={network} />
       {hasNetworkPeers && (
-        <CreateNetworkPeeringBtn network={network} className=" u-float-right" />
+        <div className="inline-explanation-bar">
+          <div>
+            <InlineExplanation
+              explanation="Peering connects OVN networks on the same Incus cluster or across clusters via network integrations."
+              docPath="/howto/network_ovn_peers/"
+              docLabel="Learn more about peering"
+            />
+          </div>
+          <CreateNetworkPeeringBtn network={network} />
+        </div>
       )}
       <Row>
         {hasNetworkPeers && (
@@ -168,8 +179,12 @@ const NetworkPeers: FC<Props> = ({ network, project }) => {
             title="No peerings found"
           >
             <p>There are no peerings in this network and project.</p>
+            <p className="u-no-margin--bottom">
+              Peering connects OVN networks on the same Incus cluster or across
+              clusters via network integrations.
+            </p>
             <p>
-              <DocLink docPath={`/howto/network_ovn_peers`}>
+              <DocLink docPath={`/howto/network_ovn_peers/`} hasExternalIcon>
                 Learn more about peering
               </DocLink>
             </p>

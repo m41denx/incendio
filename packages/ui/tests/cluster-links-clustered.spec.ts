@@ -1,24 +1,35 @@
 import { test, expect } from "./fixtures/lxd-test";
 import {
-  createClusterLink,
   deleteClusterLink,
   editClusterLink,
   randomLinkName,
-  skipIfNotSupported,
   createClusterLinkOnRemoteCluster,
   deleteClusterLinkOnRemoteCluster,
+  visitClusterLinks,
+  createIdentityOnRemoteCluster,
+  deleteIdentityOnRemoteCluster,
+  createClusterLinkUnidirectional,
+  createClusterLinkBidirectional,
+  skipIfUnidirectionalClusterLinksNotSupported,
 } from "./helpers/cluster-links";
 import { skipIfNotClustered } from "./helpers/cluster";
+import { randomInstanceName } from "./helpers/instances";
+import { promoteProjectToLeader, randomProjectName } from "./helpers/projects";
+import {
+  createReplicator,
+  deleteAllAfterReplicatorTest,
+  deleteReplicatorFromDetailPage,
+  randomReplicatorName,
+  setupProjectsForReplicator,
+  visitReplicators,
+} from "./helpers/replicators";
 
-test("cluster link create edit delete", async ({
-  page,
-  lxdVersion,
-}, testInfo) => {
-  skipIfNotSupported(lxdVersion);
+test("cluster link create edit delete", async ({ page }, testInfo) => {
   skipIfNotClustered(testInfo.project.name);
 
   const link = randomLinkName();
-  await createClusterLink(page, link);
+  await visitClusterLinks(page);
+  await createClusterLinkBidirectional(page, link);
   const row = page.getByRole("row").filter({ hasText: link });
   await expect(row).toBeVisible();
   await expect(row.getByRole("cell", { name: "Type" })).toHaveText(
@@ -37,17 +48,14 @@ test("cluster link create edit delete", async ({
   await expect(row).toHaveCount(0);
 });
 
-test("cluster link table displays all links", async ({
-  page,
-  lxdVersion,
-}, testInfo) => {
-  skipIfNotSupported(lxdVersion);
+test("cluster link table displays all links", async ({ page }, testInfo) => {
   skipIfNotClustered(testInfo.project.name);
 
   const link1 = randomLinkName();
   const link2 = randomLinkName();
-  await createClusterLink(page, link1);
-  await createClusterLink(page, link2);
+  await visitClusterLinks(page);
+  await createClusterLinkBidirectional(page, link1);
+  await createClusterLinkBidirectional(page, link2);
 
   const row1 = page.getByRole("row").filter({ hasText: link1 });
   const row2 = page.getByRole("row").filter({ hasText: link2 });
@@ -59,17 +67,14 @@ test("cluster link table displays all links", async ({
   await deleteClusterLink(page, link2);
 });
 
-test("consume token to create cluster link", async ({
-  page,
-  lxdVersion,
-}, testInfo) => {
-  skipIfNotSupported(lxdVersion);
+test("consume token to create cluster link", async ({ page }, testInfo) => {
   skipIfNotClustered(testInfo.project.name);
 
   const link = randomLinkName();
+  await visitClusterLinks(page);
 
   const token = createClusterLinkOnRemoteCluster(link);
-  await createClusterLink(page, link, token);
+  await createClusterLinkBidirectional(page, link, token);
 
   const row = page.getByRole("row").filter({ hasText: link });
   await expect(row.getByRole("cell", { name: "Status" })).toHaveText(
@@ -78,5 +83,70 @@ test("consume token to create cluster link", async ({
   await expect(row.getByRole("cell", { name: "Auth groups" })).toHaveText("1");
 
   deleteClusterLinkOnRemoteCluster(link);
+  await deleteClusterLink(page, link);
+});
+
+test("cluster link deletion is blocked while in use by a replicator", async ({
+  page,
+}, testInfo) => {
+  skipIfNotClustered(testInfo.project.name);
+
+  const project = randomProjectName();
+  const instance = randomInstanceName();
+  const clusterLink = randomLinkName();
+  const replicator = randomReplicatorName();
+
+  await setupProjectsForReplicator(page, project, instance, clusterLink);
+  await createReplicator(page, replicator, clusterLink, project);
+  await promoteProjectToLeader(page, project);
+
+  await visitClusterLinks(page);
+  const linkRow = page.getByRole("row").filter({ hasText: clusterLink });
+  await linkRow.getByRole("button", { name: "Delete cluster link" }).click();
+
+  const dialog = page.getByRole("dialog", {
+    name: "Cannot delete cluster link",
+  });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText("This cluster link is used by:")).toBeVisible();
+  await expect(dialog.getByText("Replicator (1)")).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Delete cluster link" }),
+  ).toBeDisabled();
+
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+
+  // Remove the replicator so the cluster link is no longer in use
+  await visitReplicators(page);
+  const replicatorRow = page.getByRole("row").filter({ hasText: replicator });
+  await replicatorRow.getByRole("link", { name: replicator }).click();
+  await expect(page.getByRole("heading", { name: "General" })).toBeVisible();
+  await deleteReplicatorFromDetailPage(page, replicator);
+
+  // deleteAllAfterReplicatorTest navigates to cluster links and deletes via the
+  // normal "Confirm delete" dialog, implicitly verifying the link is unblocked.
+  await deleteAllAfterReplicatorTest(page, project, clusterLink);
+});
+
+test("create unidirectional cluster link", async ({
+  page,
+  lxdVersion,
+}, testInfo) => {
+  skipIfNotClustered(testInfo.project.name);
+  skipIfUnidirectionalClusterLinksNotSupported(lxdVersion);
+
+  const link = randomLinkName();
+  await visitClusterLinks(page);
+
+  const token = createIdentityOnRemoteCluster(link);
+  await createClusterLinkUnidirectional(page, link, token);
+
+  const row = page.getByRole("row").filter({ hasText: link });
+  await expect(row.getByRole("cell", { name: "Status" })).toHaveText(
+    "Reachable",
+  );
+  await expect(row.getByRole("cell", { name: "Auth groups" })).toHaveText("0");
+
+  deleteIdentityOnRemoteCluster(link);
   await deleteClusterLink(page, link);
 });

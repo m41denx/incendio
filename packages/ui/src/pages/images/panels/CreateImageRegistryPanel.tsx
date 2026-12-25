@@ -19,6 +19,8 @@ import { ImageRegistryForm } from "../ImageRegistryForm";
 import { checkDuplicateName } from "util/helpers";
 import ImageRegistryRichChip from "../ImageRegistryRichChip";
 import type { LxdImageRegistry, LxdImageRegistryConfig } from "types/image";
+import { useEscCallback } from "context/useEscCallback";
+import ImageRegistryExplanationTooltip from "pages/images/ImageRegistryExplanationTooltip";
 
 export const CreateImageRegistryPanel: FC = () => {
   const panelParams = usePanelParams();
@@ -31,6 +33,8 @@ export const CreateImageRegistryPanel: FC = () => {
     panelParams.clear();
     notify.clear();
   };
+
+  useEscCallback(closePanel);
 
   const schema = Yup.object().shape({
     name: Yup.string()
@@ -49,17 +53,13 @@ export const CreateImageRegistryPanel: FC = () => {
 
   const getPayload = () => {
     const isSimpleStreams = formik.values.protocol === "simplestreams";
-    const isPublic = isSimpleStreams || formik.values.cluster === "";
-    const config: LxdImageRegistryConfig = {
-      public: isPublic ? "true" : "false",
-    };
+    const config: LxdImageRegistryConfig = {};
 
     if (isSimpleStreams) {
       config.url = formik.values.url;
     } else {
       config.cluster = formik.values.cluster;
       config.source_project = formik.values.sourceProject;
-      config.url = "https://cloud-images.ubuntu.com/daily/";
     }
 
     return {
@@ -109,7 +109,11 @@ export const CreateImageRegistryPanel: FC = () => {
     <>
       <SidePanel>
         <SidePanel.Header>
-          <SidePanel.HeaderTitle>Create image registry</SidePanel.HeaderTitle>
+          <SidePanel.HeaderTitle>
+            <ImageRegistryExplanationTooltip>
+              Create image registry
+            </ImageRegistryExplanationTooltip>
+          </SidePanel.HeaderTitle>
         </SidePanel.Header>
         <NotificationRow className="u-no-padding" />
         <SidePanel.Content className="u-no-padding">

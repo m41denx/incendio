@@ -9,14 +9,18 @@ import type { LxdPlacementGroup } from "types/placementGroup";
 import { useSupportedFeatures } from "./useSupportedFeatures";
 
 export const usePlacementGroups = (
-  project: string,
+  project?: string,
+  enabled = true,
 ): UseQueryResult<LxdPlacementGroup[]> => {
   const { isFineGrained } = useAuth();
   const { hasPlacementGroups } = useSupportedFeatures();
   return useQuery({
     queryKey: [queryKeys.placementGroups, project],
-    queryFn: async () => fetchPlacementGroups(project, isFineGrained),
-    enabled: hasPlacementGroups,
+    queryFn: async () => {
+      if (!project) return [];
+      return fetchPlacementGroups(project, isFineGrained);
+    },
+    enabled: hasPlacementGroups && !!project && enabled,
   });
 };
 

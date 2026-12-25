@@ -17,7 +17,6 @@ import { randomNetworkAclName, visitNetworkAcl } from "./helpers/network-acls";
 import { randomGroupName } from "./helpers/permission-groups";
 import { randomIdentityName } from "./helpers/permission-identities";
 import { openInstancePanel } from "./helpers/instancePanel";
-import { skipIfNotSupported } from "./helpers/permissions";
 import { runCommand } from "./helpers/shell";
 import {
   getExecPrefix,
@@ -40,12 +39,7 @@ test.describe("Given a user with Viewer Server permissions...", () => {
   const groupName = randomGroupName();
   const idpGroupName = "idp-" + randomGroupName();
 
-  test.beforeAll(({ lxdVersion }) => {
-    if (lxdVersion === "5.0-edge") {
-      console.log("Fine-grained permissions not supported on LXD 5.0-edge");
-      return;
-    }
-
+  test.beforeAll(() => {
     const lxc = getLxcCmd();
     const execPrefix = getExecPrefix();
 
@@ -89,11 +83,7 @@ test.describe("Given a user with Viewer Server permissions...", () => {
     }
   });
 
-  test.afterAll(({ lxdVersion }) => {
-    if (lxdVersion === "5.0-edge") {
-      return;
-    }
-
+  test.afterAll(() => {
     const lxc = getLxcCmd();
 
     try {
@@ -121,9 +111,7 @@ test.describe("Given a user with Viewer Server permissions...", () => {
     }
   });
 
-  test("Cannot interact with Instances", async ({ page, lxdVersion }) => {
-    skipIfNotSupported(lxdVersion);
-
+  test("Cannot interact with Instances", async ({ page }) => {
     await gotoURL(page, "/ui/");
     await page.getByRole("link", { name: "Instances", exact: true }).click();
 
@@ -258,9 +246,7 @@ test.describe("Given a user with Viewer Server permissions...", () => {
     ).toBeDisabled();
   });
 
-  test("Cannot interact with Profiles", async ({ page, lxdVersion }) => {
-    skipIfNotSupported(lxdVersion);
-
+  test("Cannot interact with Profiles", async ({ page }) => {
     await gotoURL(page, "/ui/");
     await page.getByText("Profiles", { exact: true }).click();
     await expect(
@@ -273,9 +259,7 @@ test.describe("Given a user with Viewer Server permissions...", () => {
     await expect(page.getByLabel("Description")).toBeDisabled();
   });
 
-  test("Cannot interact with Networks", async ({ page, lxdVersion }) => {
-    skipIfNotSupported(lxdVersion);
-
+  test("Cannot interact with Networks", async ({ page }) => {
     await gotoURL(page, "/ui/");
 
     // Networks
@@ -290,7 +274,7 @@ test.describe("Given a user with Viewer Server permissions...", () => {
       page.getByRole("button", { name: "Delete network" }),
     ).toBeDisabled();
 
-    await page.getByRole("link", { name: "Forwards" }).click();
+    await page.getByRole("tab", { name: "Forwards" }).click();
     await expect(
       page.getByRole("button", { name: "Create forward" }),
     ).toBeDisabled();
@@ -314,9 +298,7 @@ test.describe("Given a user with Viewer Server permissions...", () => {
     ).toBeDisabled();
   });
 
-  test("Cannot interact with Storage", async ({ page, lxdVersion }) => {
-    skipIfNotSupported(lxdVersion);
-
+  test("Cannot interact with Storage", async ({ page }) => {
     await gotoURL(page, "/ui/");
     await page.getByText("Storage", { exact: true }).click();
 
@@ -380,9 +362,7 @@ test.describe("Given a user with Viewer Server permissions...", () => {
     ).toBeDisabled();
   });
 
-  test("Cannot interact with Images", async ({ page, lxdVersion }) => {
-    skipIfNotSupported(lxdVersion);
-
+  test("Cannot interact with Images", async ({ page }) => {
     await gotoURL(page, "/ui/");
     await page.getByRole("button", { name: "Images", exact: true }).click();
     await page.getByRole("link", { name: "Local images", exact: true }).click();
@@ -391,9 +371,7 @@ test.describe("Given a user with Viewer Server permissions...", () => {
     ).toBeDisabled();
   });
 
-  test("Cannot interact with the Project", async ({ page, lxdVersion }) => {
-    skipIfNotSupported(lxdVersion);
-
+  test("Cannot interact with the Project", async ({ page }) => {
     await gotoURL(page, "/ui/");
     await page.getByRole("button", { name: "default" }).click();
     await expect(
@@ -408,12 +386,17 @@ test.describe("Given a user with Viewer Server permissions...", () => {
     await expect(descriptionInput).toBeDisabled();
   });
 
-  test("Cannot interact with Server settings", async ({ page, lxdVersion }) => {
-    skipIfNotSupported(lxdVersion);
-
+  test("Cannot interact with Server settings", async ({ page }) => {
     await gotoURL(page, "/ui/");
-    await page.getByText("Server", { exact: true }).click();
-    await page.getByTestId("tab-link-Clustering").click();
+    const clusteringToggle = page.getByRole("button", {
+      name: "Clustering",
+      exact: true,
+    });
+    await clusteringToggle.click();
+    await page
+      .getByRole("navigation")
+      .getByRole("link", { name: "Server" })
+      .click();
     await expect(
       page.getByRole("button", { name: "Enable clustering" }),
     ).toBeDisabled();
@@ -422,32 +405,32 @@ test.describe("Given a user with Viewer Server permissions...", () => {
     await page.waitForSelector(
       "text=You do not have permission to view or edit server settings",
     );
+
+    if ((await clusteringToggle.getAttribute("aria-expanded")) === "true") {
+      await clusteringToggle.click();
+    }
   });
 
-  test("Cannot interact with Identities", async ({ page, lxdVersion }) => {
-    skipIfNotSupported(lxdVersion);
-
+  test("Cannot interact with Identities", async ({ page }) => {
     await gotoURL(page, "/ui/");
     await page.getByText("Permissions", { exact: true }).click();
     await page.getByText("Identities", { exact: true }).click();
     await expect(
-      page.getByRole("button", { name: "Create TLS identity" }),
+      page.getByRole("button", { name: "Create identity" }),
     ).toBeDisabled();
 
     await page.getByPlaceholder("Filter").click();
     await page.getByPlaceholder("Filter").fill(identityName);
     await page.keyboard.press("Enter");
     await page.waitForTimeout(200); // wait for filter to apply
-    await expect(page.getByLabel("Manage groups")).toBeDisabled();
+    await expect(page.getByLabel("Edit identity")).toBeDisabled();
     await expect(page.getByLabel("Delete identity")).toBeDisabled();
   });
 
-  test("Cannot interact with Groups", async ({ page, lxdVersion }) => {
-    skipIfNotSupported(lxdVersion);
-
+  test("Cannot interact with Auth groups", async ({ page }) => {
     await gotoURL(page, "/ui/");
     await page.getByText("Permissions", { exact: true }).click();
-    await page.getByText("Groups", { exact: true }).click();
+    await page.getByRole("link", { name: "Auth groups", exact: true }).click();
     await expect(
       page.getByRole("button", { name: "Create group" }),
     ).toBeDisabled();
@@ -462,7 +445,7 @@ test.describe("Given a user with Viewer Server permissions...", () => {
       page.getByRole("button", { name: "Delete group" }),
     ).toBeDisabled();
 
-    // IDP Groups
+    // IDP groups
     await page.getByText("IDP groups", { exact: true }).click();
     await expect(
       page.getByRole("button", { name: "Create IDP group" }),

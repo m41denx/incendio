@@ -7,7 +7,11 @@ import type { LXDSettingOnClusterMember, LxdSettings } from "types/server";
 import type { LxdApiResponse } from "types/apiResponse";
 import type { LxdMetadata, LxdConfigPair } from "types/config";
 import type { LxdResources } from "types/resources";
-import type { LxdClusterMember, ClusterSpecificValues } from "types/cluster";
+import type {
+  LxdClusterMember,
+  ClusterSpecificValues,
+  LxdClusterMemberState,
+} from "types/cluster";
 import { addTarget } from "util/target";
 import { ROOT_PATH } from "util/rootPath";
 
@@ -97,6 +101,14 @@ export const updateClusteredSettings = async (
   });
 };
 
+export const fetchServerState = async (): Promise<LxdClusterMemberState> => {
+  return fetch(`${ROOT_PATH}/1.0/state`)
+    .then(handleResponse)
+    .then((data: LxdApiResponse<LxdClusterMemberState>) => {
+      return data.metadata;
+    });
+};
+
 export const fetchResources = async (
   target?: string,
 ): Promise<LxdResources> => {
@@ -128,13 +140,7 @@ export const fetchClusterMembersResources = async (
   return data;
 };
 
-export const fetchConfigOptions = async (
-  hasMetadataConfiguration: boolean,
-): Promise<LxdMetadata | null> => {
-  if (!hasMetadataConfiguration) {
-    return null;
-  }
-
+export const fetchConfigOptions = async (): Promise<LxdMetadata | null> => {
   return fetch(`${ROOT_PATH}/1.0/metadata/configuration`)
     .then(handleResponse)
     .then((data: LxdApiResponse<LxdMetadata>) => {
@@ -142,13 +148,7 @@ export const fetchConfigOptions = async (
     });
 };
 
-export const fetchDocObjects = async (
-  hasDocumentationObject: boolean,
-): Promise<string[]> => {
-  if (!hasDocumentationObject) {
-    return [];
-  }
-
+export const fetchDocObjects = async (): Promise<string[]> => {
   return fetch(`${ROOT_PATH}/documentation/objects.inv.txt`)
     .then(handleTextResponse)
     .then((data) => {

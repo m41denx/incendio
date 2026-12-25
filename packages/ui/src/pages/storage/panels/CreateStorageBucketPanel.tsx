@@ -24,6 +24,8 @@ import {
   getStorageBucketURL,
   testDuplicateStorageBucketName,
 } from "util/storageBucket";
+import { useEscCallback } from "context/useEscCallback";
+import StorageBucketExplanationTooltip from "pages/storage/StorageBucketExplanationTooltip";
 
 const CreateStorageBucketPanel: FC = () => {
   const panelParams = usePanelParams();
@@ -31,12 +33,15 @@ const CreateStorageBucketPanel: FC = () => {
   const toastNotify = useToastNotification();
   const controllerState = useState<AbortController | null>(null);
   const queryClient = useQueryClient();
+  const { hasStorageAndNetworkOperations } = useSupportedFeatures();
+  const eventQueue = useEventQueue();
+
   const closePanel = () => {
     panelParams.clear();
     notify.clear();
   };
-  const { hasStorageAndNetworkOperations } = useSupportedFeatures();
-  const eventQueue = useEventQueue();
+
+  useEscCallback(closePanel);
 
   const bucketSchema = Yup.object().shape({
     name: Yup.string()
@@ -132,7 +137,11 @@ const CreateStorageBucketPanel: FC = () => {
     <>
       <SidePanel>
         <SidePanel.Header>
-          <SidePanel.HeaderTitle>Create storage bucket</SidePanel.HeaderTitle>
+          <SidePanel.HeaderTitle>
+            <StorageBucketExplanationTooltip>
+              Create storage bucket
+            </StorageBucketExplanationTooltip>
+          </SidePanel.HeaderTitle>
         </SidePanel.Header>
         <NotificationRow className="u-no-padding" />
         <SidePanel.Content className="u-no-padding">

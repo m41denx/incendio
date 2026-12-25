@@ -8,6 +8,8 @@ import type { InstanceAndProfileFormikProps } from "types/forms/instanceAndProfi
 
 export const CLUSTER_GROUP_PREFIX = "@";
 
+export const ALL_INSTANCES_LIST_URL = `${ROOT_PATH}/ui/all-projects/instances`;
+
 export const getInstanceDetailUrl = (name: string, project?: string) => {
   return `${ROOT_PATH}/ui/project/${encodeURIComponent(project ?? "default")}/instance/${encodeURIComponent(name)}`;
 };
@@ -141,4 +143,65 @@ export const getInstanceOSName = (instance: LxdInstance): string => {
   }
 
   return "";
+};
+
+export const getFileExplorerURL = (
+  parentPath: string,
+  fileName: string | undefined,
+  instance: LxdInstance,
+) => {
+  const params = new URLSearchParams();
+  params.set("project", instance.project);
+
+  if (!fileName) {
+    params.set("path", parentPath);
+    return `${ROOT_PATH}/1.0/instances/${encodeURIComponent(instance.name)}/files?${params.toString()}`;
+  }
+
+  const path = getFullPath(parentPath, fileName);
+  params.set("path", path);
+  return `${ROOT_PATH}/1.0/instances/${encodeURIComponent(instance.name)}/files?${params.toString()}`;
+};
+
+export const validateDirectoryPathSyntax = (
+  path: string,
+): string | undefined => {
+  if (!path.startsWith("/")) {
+    return "Path must start with /";
+  }
+
+  const segments = path.split("/").filter(Boolean);
+  for (const segment of segments) {
+    if (segment === "." || segment === "..") {
+      return "Relative path segments . and .. are not allowed.";
+    }
+  }
+
+  return undefined;
+};
+
+export const getFullPath = (parentPath: string, fileName: string): string => {
+  return parentPath === "/" ? `/${fileName}` : `${parentPath}/${fileName}`;
+};
+
+export const resolveSymlinkTarget = (
+  target: string,
+  currentPath: string,
+): string => {
+  if (target.startsWith("/")) {
+    return target;
+  }
+  const parentDir =
+    currentPath.substring(0, currentPath.lastIndexOf("/")) || "/";
+  const combined = getFullPath(parentDir, target);
+  const parts = combined.split("/");
+  const resolved: string[] = [];
+  for (const part of parts) {
+    if (part === "..") {
+      resolved.pop();
+    } else if (part !== "." && part !== "") {
+      resolved.push(part);
+    }
+  }
+  return "/" + resolved.join("/");
 };

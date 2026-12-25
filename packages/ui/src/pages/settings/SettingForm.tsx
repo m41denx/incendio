@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type FC, type ReactNode } from "react";
 import {
   Button,
   Icon,
-  ThemeSwitcher,
   useNotify,
   useToastNotification,
 } from "@canonical/react-components";
@@ -15,7 +14,6 @@ import SettingFormCheckbox from "./SettingFormCheckbox";
 import SettingFormInput from "./SettingFormInput";
 import SettingFormSelect from "./SettingFormSelect";
 import SettingFormPassword from "./SettingFormPassword";
-import LoginProjectSelect from "./LoginProjectSelect";
 import ImageServersForm from "./ImageServersForm";
 import { IMAGE_SERVERS_KEY } from "util/imageServers";
 import ResourceLabel from "components/ResourceLabel";
@@ -54,8 +52,6 @@ const SettingForm: FC<Props> = ({
   const isLokiAuthPassword = configField.key === "loki.auth.password";
   const isSecret = isTrustPassword || isLokiAuthPassword;
   const isClusteredInput = isClustered && configField.scope === "local";
-  const isThemeSelector = configField.key === "user.ui.theme";
-  const isLoginProjectSelector = configField.key === "user.ui.default_project";
   const isImageServers = configField.key === IMAGE_SERVERS_KEY;
 
   // Server settings whose values are a fixed enumeration → render a dropdown
@@ -164,18 +160,6 @@ const SettingForm: FC<Props> = ({
           setEditMode(true);
         }}
       />
-    );
-  }
-
-  if (isThemeSelector) {
-    return <ThemeSwitcher />;
-  }
-
-  if (isLoginProjectSelector) {
-    return (
-      <div ref={editRef}>
-        <LoginProjectSelect configField={configField} />
-      </div>
     );
   }
 

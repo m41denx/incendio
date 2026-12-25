@@ -1,11 +1,83 @@
+.file-explorer-controls-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+
+  .search-box-wrapper {
+    flex: 1 1 0;
+    max-width: 45rem;
+    min-width: 0;
+  }
+}
+
+.file-explorer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-left: auto;
+
+  .p-button {
+    margin-bottom: 0;
+  }
+}
+
 .file-explorer-item {
   align-items: center;
   display: flex;
   gap: 0.5rem;
+  overflow: hidden;
+
+  [class*="p-icon"] {
+    flex-shrink: 0;
+  }
 }
 
-.breadcrumb-header {
-  display: inline-block;
+.file-explorer-item__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-explorer-breadcrumb-bar {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+
+  .p-breadcrumbs,
+  .p-heading--5 {
+    margin-bottom: 0;
+  }
+
+  .p-breadcrumbs {
+    overflow: hidden;
+  }
+
+  .p-breadcrumbs__items {
+    list-style: none;
+
+    > li {
+      display: inline;
+    }
+  }
+
+  .continuous-breadcrumb {
+    line-height: 1.8;
+    overflow-wrap: break-word;
+    word-break: break-all;
+  }
+}
+
+.file-explorer-path-editor {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  width: 100%;
+}
+
+.file-explorer-path-input {
+  min-width: 0;
+  width: 100%;
 }
 
 // Breadcrumb on the left, directory actions on the right.
@@ -17,16 +89,6 @@
   justify-content: space-between;
 
   .p-breadcrumbs {
-    margin-bottom: 0;
-  }
-}
-
-.file-explorer-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-
-  .p-button {
     margin-bottom: 0;
   }
 }

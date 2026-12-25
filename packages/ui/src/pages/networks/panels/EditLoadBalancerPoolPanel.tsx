@@ -24,6 +24,8 @@ import LoadBalancerPoolForm, {
 } from "pages/networks/forms/LoadBalancerPoolForm";
 import { useEventQueue } from "context/eventQueue";
 import { getHealthCheckType } from "util/loadBalancers";
+import { useEscCallback } from "context/useEscCallback";
+import LoadBalancerPoolExplanationTooltip from "pages/networks/LoadBalancerPoolExplanationTooltip";
 
 interface Props {
   network: LxdNetwork;
@@ -51,6 +53,8 @@ const EditLoadBalancerPoolPanel: FC<Props> = ({ network }) => {
     panelParams.clear();
     notify.clear();
   };
+
+  useEscCallback(closePanel);
 
   const invalidateCache = () => {
     queryClient.invalidateQueries({
@@ -118,7 +122,11 @@ const EditLoadBalancerPoolPanel: FC<Props> = ({ network }) => {
   return (
     <SidePanel>
       <SidePanel.Header>
-        <SidePanel.HeaderTitle>Edit load balancer pool</SidePanel.HeaderTitle>
+        <SidePanel.HeaderTitle>
+          <LoadBalancerPoolExplanationTooltip>
+            Edit load balancer pool
+          </LoadBalancerPoolExplanationTooltip>
+        </SidePanel.HeaderTitle>
       </SidePanel.Header>
       <NotificationRow className="u-no-padding" />
       <LoadBalancerPoolForm formik={formik} network={network} isEdit />

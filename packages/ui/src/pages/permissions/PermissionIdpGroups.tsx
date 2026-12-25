@@ -18,7 +18,7 @@ import useSortTableData from "util/useSortTableData";
 import usePanelParams, { panels } from "util/usePanelParams";
 import PageHeader from "components/PageHeader";
 import NotificationRow from "components/NotificationRow";
-import HelpLink from "components/HelpLink";
+import PermissionIdpGroupExplanationTooltip from "pages/permissions/PermissionIdpGroupExplanationTooltip";
 import PermissionGroupsFilter from "./PermissionGroupsFilter";
 import CreateIdpGroupPanel from "./panels/CreateIdpGroupPanel";
 import BulkDeleteIdpGroupsBtn from "./actions/BulkDeleteIdpGroupsBtn";
@@ -45,6 +45,7 @@ const PermissionIdpGroups: FC = () => {
   const { canCreateIdpGroups } = useServerEntitlements();
   const { canEditIdpGroup } = useIdpGroupEntitlements();
   const isSmallScreen = useIsScreenBelow();
+  const [isNotification, setIsNotification] = useState(true);
 
   if (error) {
     notify.failure("Loading provider groups failed", error);
@@ -72,7 +73,11 @@ const PermissionIdpGroups: FC = () => {
       sortKey: "groups",
       className: "u-align--right mapped-groups",
     },
-    { "aria-label": "Actions", className: "u-align--right actions" },
+    {
+      "aria-label": "Actions",
+      className: "u-align--right actions",
+      heading: "Actions",
+    },
   ];
 
   const filteredGroups = groups.filter(
@@ -221,7 +226,16 @@ const PermissionIdpGroups: FC = () => {
 
   const content = hasGroups ? (
     <>
-      <Notification severity="information">{idpGroupsInfo}</Notification>
+      {isNotification && (
+        <Notification
+          severity="information"
+          onDismiss={() => {
+            setIsNotification(false);
+          }}
+        >
+          {idpGroupsInfo}
+        </Notification>
+      )}
       <ScrollableTable
         dependencies={[groups]}
         tableId="idp-groups-table"
@@ -241,6 +255,7 @@ const PermissionIdpGroups: FC = () => {
             headers={headers}
             rows={sortedRows}
             sortable
+            responsive
             emptyStateMsg="No identity provider groups found matching this search"
             onUpdateSort={updateSort}
             itemName="IDP group"
@@ -288,12 +303,9 @@ const PermissionIdpGroups: FC = () => {
           <PageHeader>
             <PageHeader.Left>
               <PageHeader.Title>
-                <HelpLink
-                  docPath="/explanation/authorization"
-                  title="Learn more about permissions"
-                >
+                <PermissionIdpGroupExplanationTooltip>
                   IDP&nbsp;groups
-                </HelpLink>
+                </PermissionIdpGroupExplanationTooltip>
               </PageHeader.Title>
               {!selectedGroupNames.length && hasGroups ? (
                 <PageHeader.Search>

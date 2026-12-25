@@ -8,7 +8,6 @@ import { useFormik } from "formik";
 import { checkDuplicateName } from "util/helpers";
 import { ROOT_PATH } from "util/rootPath";
 import DeleteProjectBtn from "./actions/DeleteProjectBtn";
-import HelpLink from "components/HelpLink";
 import { useEventQueue } from "context/eventQueue";
 import ProjectRichChip from "pages/projects/ProjectRichChip";
 import { useProjectEntitlements } from "util/entitlements/projects";
@@ -123,15 +122,7 @@ const ProjectConfigurationHeader: FC<Props> = ({ project }) => {
   return (
     <RenameHeader
       name={project.name}
-      parentItems={[
-        <HelpLink
-          key="project-configuration"
-          docPath="/reference/projects/"
-          title="Learn more about project configuration"
-        >
-          Project configuration
-        </HelpLink>,
-      ]}
+      parentItems={["Project configuration"]}
       renameDisabledReason={getRenameDisabledReason()}
       controls={<DeleteProjectBtn project={project} />}
       isLoaded={Boolean(project)}

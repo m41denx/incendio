@@ -1,14 +1,12 @@
 import { type FC } from "react";
 import { Spinner } from "@canonical/react-components";
-import { type TooltipRow } from "components/RichTooltipRow";
+import type { TooltipRow } from "components/RichTooltipRow";
 import { RichTooltipTable } from "components/RichTooltipTable";
 import ResourceLabel from "components/ResourceLabel";
 import { Link } from "react-router";
 import { useImageRegistry } from "context/useImageRegistries";
-import { isImageRegistryPublic } from "util/imageRegistries";
 import ItemName from "components/ItemName";
-import { getClusterLinkListUrl } from "util/clusterLink";
-import { useIsClustered } from "context/useIsClustered";
+import { ROOT_PATH } from "util/rootPath";
 
 interface Props {
   imageRegistryName: string;
@@ -21,7 +19,6 @@ const ImageRegistryRichTooltip: FC<Props> = ({
 }) => {
   const { data: imageRegistry, isLoading: isLoading } =
     useImageRegistry(imageRegistryName);
-  const isClustered = useIsClustered();
 
   if (!imageRegistry && !isLoading) {
     return (
@@ -35,7 +32,7 @@ const ImageRegistryRichTooltip: FC<Props> = ({
 
   const description = imageRegistry?.description;
   const protcol = imageRegistry?.protocol;
-  const isPublic = imageRegistry && isImageRegistryPublic(imageRegistry);
+  const isPublic = imageRegistry?.public;
   const cluster = imageRegistry?.config?.cluster;
   const sourceProject = imageRegistry?.config?.source_project;
   const url = imageRegistry?.config?.url;
@@ -85,7 +82,7 @@ const ImageRegistryRichTooltip: FC<Props> = ({
     rows.push({
       title: "Cluster",
       value: cluster ? (
-        <Link to={getClusterLinkListUrl(isClustered)}>{cluster}</Link>
+        <Link to={`${ROOT_PATH}/ui/cluster/links`}>{cluster}</Link>
       ) : (
         "-"
       ),

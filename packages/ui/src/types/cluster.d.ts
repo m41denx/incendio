@@ -19,6 +19,21 @@ export interface LxdClusterMember {
   url: string;
 }
 
+export interface StoragePoolSpace {
+  total: number;
+  used: number;
+}
+
+export interface StoragePoolInodes {
+  total: number;
+  used: number;
+}
+
+export interface LxdStoragePoolState {
+  space: StoragePoolSpace;
+  inodes: StoragePoolInodes;
+}
+
 export interface LxdClusterMemberState {
   sysinfo: {
     uptime: number;
@@ -32,7 +47,7 @@ export interface LxdClusterMemberState {
     processes: number;
     logical_cpus: number;
   };
-  storage_pools: string[];
+  storage_pools: Record<string, LxdStoragePoolState>;
 }
 
 export interface LxdClusterGroup {
@@ -45,11 +60,13 @@ export interface LxdClusterGroup {
 
 export type ClusterSpecificValues = Record<string, string>;
 
+export type LxdClusterLinkType = "bidirectional" | "unidirectional" | "public";
+
 export interface LxdClusterLink {
   config: Record<string, string>;
   description: string;
   name: string;
-  type: string;
+  type: LxdClusterLinkType;
   access_entitlements?: string[];
   used_by?: string[];
 }

@@ -8,11 +8,9 @@ import {
   useNotify,
   Spinner,
 } from "@canonical/react-components";
-import { useQuery } from "@tanstack/react-query";
-import { queryKeys } from "util/queryKeys";
 import type { LxdDeviceValue } from "types/device";
 import type { InstanceAndProfileFormikProps } from "types/forms/instanceAndProfileFormProps";
-import { fetchConfigOptions } from "api/server";
+import { useConfigOptions } from "context/useConfigOptions";
 import { useSupportedFeatures } from "context/useSupportedFeatures";
 import { toConfigFields } from "util/config";
 import ConfigFieldDescription from "pages/settings/ConfigFieldDescription";
@@ -60,12 +58,10 @@ const OtherDeviceForm: FC<Props> = ({ formik, project }) => {
     (formik.values as EditInstanceFormValues).instanceType ===
       "virtual-machine";
 
-  const { hasMetadataConfiguration, hasPciRebar } = useSupportedFeatures();
+  const { hasPciRebar } = useSupportedFeatures();
 
-  const { data: configOptions, isLoading: isConfigOptionsLoading } = useQuery({
-    queryKey: [queryKeys.configOptions],
-    queryFn: async () => fetchConfigOptions(hasMetadataConfiguration),
-  });
+  const { data: configOptions, isLoading: isConfigOptionsLoading } =
+    useConfigOptions();
 
   const {
     data: profiles = [],
@@ -238,7 +234,7 @@ const OtherDeviceForm: FC<Props> = ({ formik, project }) => {
 
     customRows.push(
       getConfigurationRowBase({
-        className: "no-border-top inherited-with-form u-text--muted",
+        className: "no-border-top inherited-with-form",
         configuration: <Label forId={`devices.${index}.type`}>Type</Label>,
         inherited: (
           <Select
@@ -302,7 +298,7 @@ const OtherDeviceForm: FC<Props> = ({ formik, project }) => {
 
       customRows.push(
         getConfigurationRowBase({
-          className: "no-border-top inherited-with-form u-text--muted",
+          className: "no-border-top inherited-with-form",
           configuration: (
             <Label forId={key}>{deviceKeyToLabel(field.key)}</Label>
           ),

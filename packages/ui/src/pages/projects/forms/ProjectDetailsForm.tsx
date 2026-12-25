@@ -4,6 +4,7 @@ import {
   Col,
   Icon,
   Input,
+  Label,
   Row,
   Tooltip,
   OutputField,
@@ -14,7 +15,6 @@ import { isProjectEmpty } from "util/projects";
 import type { LxdProject } from "types/project";
 import AutoExpandingTextArea from "components/AutoExpandingTextArea";
 import ScrollableForm from "components/ScrollableForm";
-import { useSupportedFeatures } from "context/useSupportedFeatures";
 import type { LxdConfigPair } from "types/config";
 import { ensureEditMode } from "util/editMode";
 import StoragePoolSelector from "pages/storage/StoragePoolSelector";
@@ -23,6 +23,8 @@ import { useNetworks } from "context/useNetworks";
 import type { ProjectDetailsFormValues } from "types/forms/project";
 import ProfileRichChip from "pages/profiles/ProfileRichChip";
 import { bridgeType } from "util/networks";
+import StoragePoolExplanationTooltip from "pages/storage/StoragePoolExplanationTooltip";
+import NetworkExplanationTooltip from "pages/networks/NetworkExplanationTooltip";
 
 export const projectDetailPayload = (
   values: ProjectDetailsFormValues,
@@ -71,9 +73,6 @@ interface Props {
 }
 
 const ProjectDetailsForm: FC<Props> = ({ formik, project, isEdit }) => {
-  const { hasProjectsNetworksZones, hasStorageBuckets } =
-    useSupportedFeatures();
-
   const { data: networks = [] } = useNetworks(project?.name || "default");
   const filteredNetworks = networks.filter(
     (network) => network.managed || network.type == bridgeType,
@@ -130,21 +129,28 @@ const ProjectDetailsForm: FC<Props> = ({ formik, project, isEdit }) => {
             title={formik.values.editRestriction}
           />
           {isEdit ? (
-            <OutputField
-              id="default_instance_storage_pool"
-              label="Default instance storage pool"
-              value={formik.values.default_instance_storage_pool}
-              help={
-                <>
-                  Edit the storage pool in the{" "}
-                  <ProfileRichChip
-                    profileName="default"
-                    projectName={project?.name ?? ""}
-                  />{" "}
-                  {" profile"}
-                </>
-              }
-            />
+            <>
+              <Label forId="default_instance_storage_pool">
+                <StoragePoolExplanationTooltip>
+                  Default instance storage pool
+                </StoragePoolExplanationTooltip>
+              </Label>
+              <OutputField
+                id="default_instance_storage_pool"
+                label=""
+                value={formik.values.default_instance_storage_pool}
+                help={
+                  <>
+                    Edit the storage pool in the{" "}
+                    <ProfileRichChip
+                      profileName="default"
+                      projectName={project?.name ?? ""}
+                    />{" "}
+                    {" profile"}
+                  </>
+                }
+              />
+            </>
           ) : (
             <StoragePoolSelector
               value={formik.values.default_instance_storage_pool}
@@ -155,28 +161,39 @@ const ProjectDetailsForm: FC<Props> = ({ formik, project, isEdit }) => {
                 )
               }
               selectProps={{
-                label: "Default instance storage pool",
+                label: (
+                  <StoragePoolExplanationTooltip>
+                    Default instance storage pool
+                  </StoragePoolExplanationTooltip>
+                ),
                 disabled: !formik.values.features_profiles,
               }}
             />
           )}
 
           {isEdit ? (
-            <OutputField
-              id="default_instance_network"
-              label="Default instance network"
-              value={formik.values.default_project_network}
-              help={
-                <>
-                  Configure networks in the{" "}
-                  <ProfileRichChip
-                    profileName="default"
-                    projectName={project?.name ?? ""}
-                  />{" "}
-                  profile
-                </>
-              }
-            />
+            <>
+              <Label forId="default_instance_network">
+                <NetworkExplanationTooltip>
+                  Default instance network
+                </NetworkExplanationTooltip>
+              </Label>
+              <OutputField
+                id="default_instance_network"
+                label=""
+                value={formik.values.default_project_network}
+                help={
+                  <>
+                    Configure networks in the{" "}
+                    <ProfileRichChip
+                      profileName="default"
+                      projectName={project?.name ?? ""}
+                    />{" "}
+                    profile
+                  </>
+                }
+              />
+            </>
           ) : (
             <NetworkSelector
               value={formik.values.default_project_network}
@@ -184,7 +201,11 @@ const ProjectDetailsForm: FC<Props> = ({ formik, project, isEdit }) => {
                 void formik.setFieldValue("default_project_network", value)
               }
               hasNoneOption
-              label="Default instance network"
+              label={
+                <NetworkExplanationTooltip>
+                  Default instance network
+                </NetworkExplanationTooltip>
+              }
               disabled={hasNoProfiles || hasIsolatedNetworks}
               networkList={filteredNetworks}
             />
@@ -266,46 +287,42 @@ const ProjectDetailsForm: FC<Props> = ({ formik, project, isEdit }) => {
                 isNonEmpty
               }
             />
-            {hasProjectsNetworksZones && (
-              <CheckboxInput
-                id="features_networks_zones"
-                name="features_networks_zones"
-                label="Network zones"
-                onChange={() => {
-                  ensureEditMode(formik);
-                  formik.setFieldValue(
-                    "features_networks_zones",
-                    !formik.values.features_networks_zones,
-                  );
-                }}
-                checked={formik.values.features_networks_zones}
-                disabled={
-                  !!formik.values.editRestriction ||
-                  isDefaultProject ||
-                  (isNonEmpty && hadFeaturesNetworkZones)
-                }
-              />
-            )}
-            {hasStorageBuckets && (
-              <CheckboxInput
-                id="features_storage_buckets"
-                name="features_storage_buckets"
-                label="Storage buckets"
-                onChange={() => {
-                  ensureEditMode(formik);
-                  formik.setFieldValue(
-                    "features_storage_buckets",
-                    !formik.values.features_storage_buckets,
-                  );
-                }}
-                checked={formik.values.features_storage_buckets}
-                disabled={
-                  !!formik.values.editRestriction ||
-                  isDefaultProject ||
-                  isNonEmpty
-                }
-              />
-            )}
+            <CheckboxInput
+              id="features_networks_zones"
+              name="features_networks_zones"
+              label="Network zones"
+              onChange={() => {
+                ensureEditMode(formik);
+                formik.setFieldValue(
+                  "features_networks_zones",
+                  !formik.values.features_networks_zones,
+                );
+              }}
+              checked={formik.values.features_networks_zones}
+              disabled={
+                !!formik.values.editRestriction ||
+                isDefaultProject ||
+                (isNonEmpty && hadFeaturesNetworkZones)
+              }
+            />
+            <CheckboxInput
+              id="features_storage_buckets"
+              name="features_storage_buckets"
+              label="Storage buckets"
+              onChange={() => {
+                ensureEditMode(formik);
+                formik.setFieldValue(
+                  "features_storage_buckets",
+                  !formik.values.features_storage_buckets,
+                );
+              }}
+              checked={formik.values.features_storage_buckets}
+              disabled={
+                !!formik.values.editRestriction ||
+                isDefaultProject ||
+                isNonEmpty
+              }
+            />
             <CheckboxInput
               id="features_storage_volumes"
               name="features_storage_volumes"

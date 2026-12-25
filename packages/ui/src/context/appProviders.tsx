@@ -10,6 +10,7 @@ import { AuthProvider } from "context/auth";
 import { EventQueueProvider } from "context/eventQueue";
 import { InstanceLoadingProvider } from "context/instanceLoading";
 import { ProjectProvider } from "context/useCurrentProject";
+import { FeatureFlagProvider } from "context/useFeatureFlags";
 import OperationsProvider from "context/operationsProvider";
 import { ReplicatorRunningProvider } from "context/replicatorLoading";
 import { MetricHistoryProvider } from "context/metricHistory";
@@ -22,8 +23,13 @@ export const queryClient = new QueryClient({
     queries: {
       retry: (failureCount, error: unknown) => {
         if (error instanceof LxdApiError) {
-          // Do not retry for 404 errors
-          if (error.status === 404) {
+          // Do not retry for most 4xx client errors (auth/validation), but allow retries for timeouts/rate limiting.
+          if (
+            error.status >= 400 &&
+            error.status < 500 &&
+            error.status !== 408 &&
+            error.status !== 429
+          ) {
             return false;
           }
         }
@@ -61,7 +67,9 @@ const AppProviders: FC<AppProvidersProps> = ({ children }) => {
                       >
                         <MetricHistoryProvider>
                           <ReplicatorRunningProvider>
-                            {children}
+                            <FeatureFlagProvider>
+                              {children}
+                            </FeatureFlagProvider>
                           </ReplicatorRunningProvider>
                         </MetricHistoryProvider>
                       </NotificationProvider>

@@ -1,5 +1,5 @@
-export const getNVMeTcpValue = (hasStorageNvmeTcp: boolean) => {
-  return hasStorageNvmeTcp ? "nvme/tcp" : "nvme";
+export const getNVMeTcpValue = () => {
+  return "nvme/tcp";
 };
 
 export const instanceCreationTypes = [
@@ -61,6 +61,58 @@ export const clusterEvacuationOptions = [
   },
 ];
 
+export const optionIscsiNvme = [
+  {
+    label: "Select option",
+    value: "",
+    disabled: true,
+  },
+  {
+    label: "iSCSI",
+    value: "iscsi",
+  },
+  {
+    label: "NVMe over TCP",
+    value: "nvme/tcp",
+  },
+];
+
+export const optionPowerStoreMode = (
+  hasStorageDriverPowerstoreNvme: boolean,
+) => [
+  {
+    label: "Select option",
+    value: "",
+    disabled: true,
+  },
+  {
+    label: "iSCSI",
+    value: "iscsi",
+  },
+  {
+    label: "SCSI over FC",
+    value: "scsi/fc",
+  },
+  ...(hasStorageDriverPowerstoreNvme
+    ? [{ label: "NVMe over TCP", value: "nvme/tcp" }]
+    : []),
+];
+
+export const optionNvmeSdc = [
+  {
+    label: "Select option",
+    value: "",
+    disabled: true,
+  },
+  {
+    label: "NVMe over TCP",
+    value: "nvme/tcp",
+  },
+  {
+    label: "Dell Storage Data Client",
+    value: "sdc",
+  },
+];
 export const bootModeOptions = [
   {
     label: "Select option",

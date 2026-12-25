@@ -22,6 +22,8 @@ import type { LxdPlacementGroup } from "types/placementGroup";
 import ResourceLink from "components/ResourceLink";
 import PlacementGroupUsedBy from "pages/placement-groups/PlacementGroupUsedBy";
 import { ROOT_PATH } from "util/rootPath";
+import { useEscCallback } from "context/useEscCallback";
+import PlacementGroupExplanationTooltip from "pages/placement-groups/PlacementGroupExplanationTooltip";
 
 const EditPlacementGroupPanel: FC = () => {
   const panelParams = usePanelParams();
@@ -39,6 +41,8 @@ const EditPlacementGroupPanel: FC = () => {
     panelParams.clear();
     notify.clear();
   };
+
+  useEscCallback(closePanel);
 
   const schema = Yup.object().shape({
     name: Yup.string().required("Placement group name is required"),
@@ -102,7 +106,9 @@ const EditPlacementGroupPanel: FC = () => {
       <SidePanel>
         <SidePanel.Header>
           <SidePanel.HeaderTitle>
-            Edit placement group {placementGroup?.name}
+            <PlacementGroupExplanationTooltip>
+              Edit placement group {placementGroup?.name}
+            </PlacementGroupExplanationTooltip>
           </SidePanel.HeaderTitle>
         </SidePanel.Header>
         <NotificationRow className="u-no-padding" />

@@ -23,6 +23,8 @@ import { useSupportedFeatures } from "context/useSupportedFeatures";
 import { updateNetworkPeer } from "api/network-local-peering";
 import ResourceLink from "components/ResourceLink";
 import { ROOT_PATH } from "util/rootPath";
+import { useEscCallback } from "context/useEscCallback";
+import LocalPeeringExplanationTooltip from "pages/networks/LocalPeeringExplanationTooltip";
 
 interface Props {
   network: LxdNetwork;
@@ -40,6 +42,9 @@ const EditLocalPeeringPanel: FC<Props> = ({ network }) => {
     panelParams.clear();
     notify.clear();
   };
+
+  useEscCallback(closePanel);
+
   const networkURL = `${ROOT_PATH}/ui/project/${encodeURIComponent(project ?? "")}/network/${encodeURIComponent(network.name)}`;
 
   const {
@@ -168,7 +173,9 @@ const EditLocalPeeringPanel: FC<Props> = ({ network }) => {
       <SidePanel>
         <SidePanel.Header>
           <SidePanel.HeaderTitle className="u-truncate">
-            Edit peering {localPeering}
+            <LocalPeeringExplanationTooltip>
+              Edit peering {localPeering}
+            </LocalPeeringExplanationTooltip>
           </SidePanel.HeaderTitle>
         </SidePanel.Header>
         <NotificationRow className="u-no-padding" />

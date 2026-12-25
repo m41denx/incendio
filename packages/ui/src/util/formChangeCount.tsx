@@ -9,9 +9,11 @@ import type {
   FormDeviceValues,
   ResourceLimitsFormValues,
   InstanceEditDetailsFormValues,
+  UserKeysFormValues,
 } from "types/forms/instanceAndProfile";
 import { isRootDisk } from "util/devices";
 import isEqual from "lodash.isequal";
+import { isIncompleteUserKey } from "util/userKeys";
 
 const getPrimitiveFieldChanges = (
   formik: ConfigurationRowFormikProps,
@@ -24,9 +26,11 @@ const getPrimitiveFieldChanges = (
     "limits_cpu",
     "limits_memory",
     "devices",
+    "user_keys",
     "barePool",
     "editRestriction",
     "userProperties",
+    "restricted_registries_mode",
   ]);
 
   for (const key in formik.values) {
@@ -211,12 +215,12 @@ const getUserPropertiesChanges = (
     return 0;
   }
 
-  const initProperties = (
-    formik.initialValues as { userProperties?: UserPropertyFormValues[] }
-  ).userProperties as UserPropertyFormValues[];
-  const properties = (
-    formik.values as { userProperties?: UserPropertyFormValues[] }
-  ).userProperties as UserPropertyFormValues[];
+  const initProperties =
+    (formik.initialValues as { userProperties?: UserPropertyFormValues[] })
+      .userProperties ?? [];
+  const properties =
+    (formik.values as { userProperties?: UserPropertyFormValues[] })
+      .userProperties ?? [];
 
   const initNames = initProperties.map((item) => item.name);
   const names = properties.map((item) => item.name);
@@ -245,12 +249,43 @@ const getUserPropertiesChanges = (
   return addCount + removeCount + changeCount;
 };
 
+const getUserKeyChanges = (formik: ConfigurationRowFormikProps): number => {
+  if (!Object.hasOwn(formik.values, "user_keys")) {
+    return 0;
+  }
+
+  const initKeys = (formik.initialValues as UserKeysFormValues).user_keys ?? [];
+  const keys = (formik.values as UserKeysFormValues).user_keys ?? [];
+
+  const initValues = new Map(initKeys.map((item) => [item.key, item.value]));
+  const values = new Map(
+    keys
+      .filter((item) => !isIncompleteUserKey(item))
+      .map((item) => [item.key, item.value]),
+  );
+
+  let changeCount = 0;
+  initValues.forEach((value, key) => {
+    if (!values.has(key) || values.get(key) !== value) {
+      changeCount++;
+    }
+  });
+  values.forEach((_value, key) => {
+    if (!initValues.has(key)) {
+      changeCount++;
+    }
+  });
+
+  return changeCount;
+};
+
 export const getFormChangeCount = (formik: ConfigurationRowFormikProps) => {
   return (
     getPrimitiveFieldChanges(formik) +
     getProfileChanges(formik) +
     getLimitChanges(formik) +
     getDeviceChanges(formik) +
-    getUserPropertiesChanges(formik)
+    getUserPropertiesChanges(formik) +
+    getUserKeyChanges(formik)
   );
 };

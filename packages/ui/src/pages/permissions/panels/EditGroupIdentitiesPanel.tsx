@@ -13,13 +13,13 @@ import SelectableMainTable from "components/SelectableMainTable";
 import { useSearchParams } from "react-router-dom";
 import useEditHistory from "util/useEditHistory";
 import ModifiedStatusAction from "../actions/ModifiedStatusAction";
-import { pluralize, isUnrestricted } from "util/helpers";
+import { pluralize } from "util/helpers";
+import { isLegacyIdentity, isSystemIdentity } from "util/identity";
 import type { LxdAuthGroup } from "types/permissions";
 import { getCurrentIdentitiesForGroups } from "util/permissionGroups";
 import GroupIdentitiesPanelConfirmModal from "./GroupIdentitiesPanelConfirmModal";
 import PermissionIdentitiesFilter, {
   AUTH_METHOD_FILTER,
-  isSystemIdentity,
   SYSTEM_IDENTITIES,
   QUERY,
   type PermissionIdentitiesFilterType,
@@ -32,6 +32,8 @@ import {
   getIdentityIdsForGroup,
   getIdentityName,
 } from "util/permissionIdentities";
+import { useEscCallback } from "context/useEscCallback";
+import PermissionGroupExplanationTooltip from "pages/permissions/PermissionGroupExplanationTooltip";
 
 interface IdentityEditHistory {
   identitiesAdded: Set<string>;
@@ -78,7 +80,7 @@ const EditGroupIdentitiesPanel: FC<Props> = ({ groups }) => {
   }, [groups]);
 
   const fineGrainedIdentities = identities.filter(
-    (identity) => !isUnrestricted(identity),
+    (identity) => !isLegacyIdentity(identity),
   );
 
   const {
@@ -179,6 +181,8 @@ const EditGroupIdentitiesPanel: FC<Props> = ({ groups }) => {
     setConfirming(false);
   };
 
+  useEscCallback(closePanel);
+
   const closeModal = () => {
     notify.clear();
     setConfirming(false);
@@ -209,8 +213,8 @@ const EditGroupIdentitiesPanel: FC<Props> = ({ groups }) => {
     if (
       !filters.queries.every(
         (q) =>
-          getIdentityName(identity).toLowerCase().includes(q) ||
-          identity.id.toLowerCase().includes(q),
+          getIdentityName(identity).toLowerCase().includes(q.toLowerCase()) ||
+          identity.id.toLowerCase().includes(q.toLowerCase()),
       )
     ) {
       return false;
@@ -280,6 +284,7 @@ const EditGroupIdentitiesPanel: FC<Props> = ({ groups }) => {
     >
       <SelectableMainTable
         id="group-identities-table"
+        className="group-identities-table"
         headers={headers}
         rows={sortedRows}
         sortable
@@ -311,7 +316,11 @@ const EditGroupIdentitiesPanel: FC<Props> = ({ groups }) => {
     <>
       <SidePanel loading={isLoading} hasError={!identities}>
         <SidePanel.Header>
-          <SidePanel.HeaderTitle>{panelTitle}</SidePanel.HeaderTitle>
+          <SidePanel.HeaderTitle>
+            <PermissionGroupExplanationTooltip>
+              {panelTitle}
+            </PermissionGroupExplanationTooltip>
+          </SidePanel.HeaderTitle>
         </SidePanel.Header>
         <NotificationRow className="u-no-padding" />
         <PermissionIdentitiesFilter />

@@ -2,6 +2,7 @@ import type { FC, ReactNode } from "react";
 import {
   Form,
   Input,
+  Label,
   Notification,
   OutputField,
 } from "@canonical/react-components";
@@ -17,6 +18,7 @@ import { useSettings } from "context/useSettings";
 import { useStoragePools } from "context/useStoragePools";
 import { useSupportedFeatures } from "context/useSupportedFeatures";
 import { cephObject } from "util/storageOptions";
+import StoragePoolExplanationTooltip from "pages/storage/StoragePoolExplanationTooltip";
 
 interface Props {
   formik: FormikProps<StorageBucketFormValues>;
@@ -61,12 +63,19 @@ const StorageBucketForm: FC<Props> = ({ formik, bucket }) => {
       <Input type="submit" hidden value="Hidden input" />
 
       {isEditing ? (
-        <OutputField
-          id="storage_bucket_pool"
-          label="Storage pool"
-          value={formik.values.pool}
-          help="Storage bucket pool can't be changed"
-        />
+        <>
+          <Label forId="storage_bucket_pool">
+            <StoragePoolExplanationTooltip>
+              Storage pool
+            </StoragePoolExplanationTooltip>
+          </Label>
+          <OutputField
+            id="storage_bucket_pool"
+            label=""
+            value={formik.values.pool}
+            help="Storage bucket pool can't be changed"
+          />
+        </>
       ) : (
         <StoragePoolSelector
           value={formik.values.pool}
@@ -74,7 +83,11 @@ const StorageBucketForm: FC<Props> = ({ formik, bucket }) => {
           invalidDrivers={[]}
           selectProps={{
             id: "bucket-create-pool",
-            label: "Storage pool",
+            label: (
+              <StoragePoolExplanationTooltip>
+                Storage pool
+              </StoragePoolExplanationTooltip>
+            ),
             disabled: !!bucketEditRestriction,
           }}
         />

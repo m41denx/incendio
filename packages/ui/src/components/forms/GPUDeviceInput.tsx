@@ -34,7 +34,7 @@ const GpuDeviceInput: FC<Props> = ({ device, onChange, disableReason }) => {
       <div className="u-sv1">
         <RadioInput
           inline
-          labelClassName="margin-right--large"
+          className="margin-right--large"
           label="ID"
           checked={type === "id"}
           onClick={() => {

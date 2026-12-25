@@ -1,4 +1,4 @@
-import { Suspense, useEffect, type FC } from "react";
+import { Suspense, useEffect, type FC, useRef } from "react";
 import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import ProjectRedirect from "pages/projects/ProjectRedirect";
 import ProjectLoader from "pages/projects/ProjectLoader";
@@ -9,6 +9,7 @@ import AccessManagementRoute from "components/AccessManagementRoute";
 import { isBearerAuthError, logoutBearerToken, logoutOidc } from "util/helpers";
 import { ROOT_PATH } from "util/rootPath";
 import lazy from "util/lazyWithRetry";
+import { useIsClustered } from "context/useIsClustered";
 import { useSettings } from "context/useSettings";
 import NotificationRow from "components/NotificationRow";
 import {
@@ -19,7 +20,8 @@ import {
   Spinner,
 } from "@canonical/react-components";
 import { setFavicon } from "util/favicon";
-import { ALL_PROJECTS } from "util/projects";
+import { unmanagedNetworkDetailRoute } from "util/networks";
+import { ALL_PROJECTS, getOverviewUrl } from "util/projects";
 import { AUTH_METHOD } from "util/authentication";
 
 const AuthenticationSetup = lazy(
@@ -38,6 +40,7 @@ const ClusterMemberList = lazy(
 const ClusterLinkList = lazy(
   async () => import("pages/cluster/ClusterLinkList"),
 );
+const ClusterServer = lazy(async () => import("pages/cluster/ClusterServer"));
 const ClusterMemberDetail = lazy(
   async () => import("pages/cluster/ClusterMemberDetail"),
 );
@@ -85,6 +88,7 @@ const CreateProject = lazy(async () => import("pages/projects/CreateProject"));
 const CreateStoragePool = lazy(
   async () => import("pages/storage/CreateStoragePool"),
 );
+const Overview = lazy(async () => import("pages/overview/Overview"));
 const EditNetworkForward = lazy(
   async () => import("pages/networks/EditNetworkForward"),
 );
@@ -143,7 +147,6 @@ const ReplicatorDetail = lazy(
   async () => import("pages/cluster/ReplicatorDetail"),
 );
 const ReplicatorList = lazy(async () => import("pages/cluster/ReplicatorList"));
-const Server = lazy(async () => import("pages/cluster/Server"));
 const Settings = lazy(async () => import("pages/settings/Settings"));
 const ServerLoggingTargets = lazy(
   async () => import("pages/settings/ServerLoggingTargets"),
@@ -167,6 +170,7 @@ const AuthorizationSetup = lazy(
 const TrustedCertificates = lazy(
   async () => import("pages/settings/TrustedCertificates"),
 );
+const Identity = lazy(async () => import("pages/identity/Identity"));
 const StoragePools = lazy(async () => import("pages/storage/StoragePools"));
 const StorageVolumes = lazy(async () => import("pages/storage/StorageVolumes"));
 const StorageBuckets = lazy(async () => import("pages/storage/StorageBuckets"));
@@ -217,15 +221,42 @@ const App: FC = () => {
   } = useAuth();
   const notify = useNotify();
   const { data: settings } = useSettings();
+  const isClustered = useIsClustered();
   const hasOidc = settings?.auth_methods?.includes(AUTH_METHOD.OIDC);
   const hasCertificate = settings?.client_certificate;
   setFavicon();
   setTitle();
 
+  const serverVersion = settings?.environment?.server_version;
+  const initialVersion = useRef<string | null>(null);
+  useEffect(() => {
+    if (!serverVersion) {
+      return;
+    }
+
+    if (!initialVersion.current) {
+      initialVersion.current = serverVersion;
+      return;
+    }
+
+    if (serverVersion !== initialVersion.current) {
+      // server was updated or downgraded and the UI is out of sync
+      window.location.reload();
+    }
+  }, [serverVersion]);
+
   useEffect(() => {
     const theme = loadTheme();
     applyTheme(theme);
   }, []);
+
+  const getHomeRedirectPath = () => {
+    const homeProject =
+      hasNoProjects || defaultProject === ALL_PROJECTS
+        ? ALL_PROJECTS
+        : defaultProject;
+    return getOverviewUrl(homeProject);
+  };
 
   if (isAuthLoading) {
     return <Spinner className="u-loader" text="Loading..." isMainComponent />;
@@ -278,16 +309,7 @@ const App: FC = () => {
           <Route
             key={path}
             path={path}
-            element={
-              <Navigate
-                to={
-                  hasNoProjects || defaultProject === ALL_PROJECTS
-                    ? `${ROOT_PATH}/ui/all-projects/instances`
-                    : `${ROOT_PATH}/ui/project/${encodeURIComponent(defaultProject)}/instances`
-                }
-                replace={true}
-              />
-            }
+            element={<Navigate to={getHomeRedirectPath()} replace={true} />}
           />
         ))}
         <Route
@@ -403,7 +425,7 @@ const App: FC = () => {
           }
         />
         <Route
-          path={`${ROOT_PATH}/ui/project/:project/member/:member/network/:name`}
+          path={unmanagedNetworkDetailRoute}
           element={
             <ProtectedRoute
               outlet={<ProjectLoader outlet={<NetworkDetail />} />}
@@ -703,28 +725,6 @@ const App: FC = () => {
           element={<ProtectedRoute outlet={<ImageRegistryDetail />} />}
         />
         <Route
-          path={`${ROOT_PATH}/ui/server`}
-          element={<ProtectedRoute outlet={<Server />} />}
-        />
-        <Route
-          path={`${ROOT_PATH}/ui/server/clustering`}
-          element={
-            <ProtectedRoute outlet={<Server activeTab="clustering" />} />
-          }
-        />
-        <Route
-          path={`${ROOT_PATH}/ui/server/cluster-links`}
-          element={
-            <ProtectedRoute outlet={<Server activeTab="cluster-links" />} />
-          }
-        />
-        <Route
-          path={`${ROOT_PATH}/ui/server/replicators`}
-          element={
-            <ProtectedRoute outlet={<Server activeTab="replicators" />} />
-          }
-        />
-        <Route
           path={`${ROOT_PATH}/ui/cluster/groups`}
           element={<ProtectedRoute outlet={<ClusterGroupList />} />}
         />
@@ -732,18 +732,27 @@ const App: FC = () => {
           path={`${ROOT_PATH}/ui/cluster/links`}
           element={<ProtectedRoute outlet={<ClusterLinkList />} />}
         />
-        <Route
-          path={`${ROOT_PATH}/ui/cluster/members`}
-          element={<ProtectedRoute outlet={<ClusterMemberList />} />}
-        />
-        <Route
-          path={`${ROOT_PATH}/ui/cluster/member/:name`}
-          element={<ProtectedRoute outlet={<ClusterMemberDetail />} />}
-        />
-        <Route
-          path={`${ROOT_PATH}/ui/cluster/member/:name/:activeTab`}
-          element={<ProtectedRoute outlet={<ClusterMemberDetail />} />}
-        />
+        {isClustered ? (
+          <>
+            <Route
+              path={`${ROOT_PATH}/ui/cluster/members`}
+              element={<ProtectedRoute outlet={<ClusterMemberList />} />}
+            />
+            <Route
+              path={`${ROOT_PATH}/ui/cluster/member/:name`}
+              element={<ProtectedRoute outlet={<ClusterMemberDetail />} />}
+            />
+            <Route
+              path={`${ROOT_PATH}/ui/cluster/member/:name/:activeTab`}
+              element={<ProtectedRoute outlet={<ClusterMemberDetail />} />}
+            />
+          </>
+        ) : (
+          <Route
+            path={`${ROOT_PATH}/ui/cluster/server`}
+            element={<ProtectedRoute outlet={<ClusterServer />} />}
+          />
+        )}
         <Route
           path={`${ROOT_PATH}/ui/cluster/replicators`}
           element={<ProtectedRoute outlet={<ReplicatorList />} />}
@@ -849,6 +858,20 @@ const App: FC = () => {
         <Route
           path={`${ROOT_PATH}/ui/kubernetes/settings/:tab`}
           element={<ProtectedRoute outlet={<KubernetesSettings />} />}
+        />
+        <Route
+          path={`${ROOT_PATH}/ui/identity`}
+          element={<ProtectedRoute outlet={<Identity />} />}
+        />
+        <Route
+          path={`${ROOT_PATH}/ui/all-projects/overview`}
+          element={<ProtectedRoute outlet={<Overview />} />}
+        />
+        <Route
+          path={`${ROOT_PATH}/ui/project/:project/overview`}
+          element={
+            <ProtectedRoute outlet={<ProjectLoader outlet={<Overview />} />} />
+          }
         />
         <Route path={`${ROOT_PATH}/ui/login`} element={<Login />} />
         <Route

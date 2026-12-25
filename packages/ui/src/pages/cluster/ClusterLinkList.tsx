@@ -5,7 +5,6 @@ import {
   Icon,
   List,
   MainTable,
-  Panel,
   Row,
   ScrollableTable,
   Spinner,
@@ -14,8 +13,8 @@ import {
 } from "@canonical/react-components";
 import NotificationRow from "components/NotificationRow";
 import BaseLayout from "components/BaseLayout";
-import HelpLink from "components/HelpLink";
-import { useDocs } from "context/useDocs";
+import ClusterLinkExplanationTooltip from "pages/cluster/ClusterLinkExplanationTooltip";
+import { DOC_BASE_PATH } from "context/DOC_BASE_PATH";
 import useSortTableData from "util/useSortTableData";
 import CreateClusterLinkBtn from "pages/cluster/actions/CreateClusterLinkBtn";
 import DeleteClusterLinkBtn from "pages/cluster/actions/DeleteClusterLinkBtn";
@@ -30,12 +29,7 @@ import ClusterLinkAddresses from "pages/cluster/ClusterLinkAddresses";
 import CreateClusterLink from "pages/cluster/CreateClusterLink";
 import { getLinkIdentity } from "util/clusterLink";
 
-interface Props {
-  variant?: "main" | "panel";
-}
-
-const ClusterLinkList: FC<Props> = ({ variant = "main" }) => {
-  const docBaseLink = useDocs();
+const ClusterLinkList: FC = () => {
   const notify = useNotify();
   const panelParams = usePanelParams();
   const { data: identities = [] } = useIdentities();
@@ -63,11 +57,17 @@ const ClusterLinkList: FC<Props> = ({ variant = "main" }) => {
       sortKey: "description",
     },
     {
+      content: "Used by",
+      sortKey: "usedBy",
+      className: "u-align--right",
+    },
+    {
       content: "Addresses",
     },
     {
       content: "Auth groups",
       sortKey: "groups",
+      className: "u-align--right",
     },
     { "aria-label": "Actions", className: "actions" },
   ];
@@ -81,6 +81,7 @@ const ClusterLinkList: FC<Props> = ({ variant = "main" }) => {
 
     return {
       key: clusterLink.name,
+      className: "u-row",
       columns: [
         {
           content: clusterLink.name,
@@ -105,6 +106,12 @@ const ClusterLinkList: FC<Props> = ({ variant = "main" }) => {
           "aria-label": "Description",
         },
         {
+          content: clusterLink.used_by?.length ?? 0,
+          role: "cell",
+          "aria-label": "Used by",
+          className: "u-align--right",
+        },
+        {
           content: <ClusterLinkAddresses clusterLink={clusterLink} />,
           role: "cell",
           "aria-label": "Addresses",
@@ -117,6 +124,7 @@ const ClusterLinkList: FC<Props> = ({ variant = "main" }) => {
           ),
           role: "cell",
           "aria-label": "Auth groups",
+          className: "u-align--right",
         },
         {
           content: (
@@ -145,24 +153,26 @@ const ClusterLinkList: FC<Props> = ({ variant = "main" }) => {
 
   const { rows: sortedRows, updateSort } = useSortTableData({ rows });
   const isEmptyState = clusterLinks.length === 0 && !isLoading;
-  const panelIdentity = getLinkIdentity(identities, panelParams.identity);
+  const panelIdentity = getLinkIdentity(identities, panelParams.clusterLink);
+  const panelLink = clusterLinks.find(
+    (link) => link.name === panelParams.clusterLink,
+  );
 
-  const Element = variant === "main" ? BaseLayout : Panel;
+  if (isLoading) {
+    return <Spinner className="u-loader" text="Loading cluster links..." />;
+  }
 
   return (
     <>
-      <Element
+      <BaseLayout
         title={
-          <HelpLink
-            docPath="/explanation/clustering/"
-            title="Learn more about clustering"
-          >
+          <ClusterLinkExplanationTooltip>
             Cluster links
-          </HelpLink>
+          </ClusterLinkExplanationTooltip>
         }
         controls={!isEmptyState && <CreateClusterLinkBtn />}
       >
-        {variant === "main" && <NotificationRow />}
+        <NotificationRow />
         <Row>
           {!isEmptyState && (
             <>
@@ -184,14 +194,6 @@ const ClusterLinkList: FC<Props> = ({ variant = "main" }) => {
                     headers={headers}
                     sortable
                     onUpdateSort={updateSort}
-                    emptyStateMsg={
-                      isLoading && (
-                        <Spinner
-                          className="u-loader"
-                          text="Loading cluster links..."
-                        />
-                      )
-                    }
                   />
                 </TablePagination>
               </ScrollableTable>
@@ -206,7 +208,7 @@ const ClusterLinkList: FC<Props> = ({ variant = "main" }) => {
               <p>There are no cluster links on this server.</p>
               <p>
                 <a
-                  href={`${docBaseLink}/explanation/clustering/`}
+                  href={`${DOC_BASE_PATH}/explanation/clustering/`}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -218,10 +220,13 @@ const ClusterLinkList: FC<Props> = ({ variant = "main" }) => {
             </EmptyState>
           )}
         </Row>
-      </Element>
+      </BaseLayout>
       <CreateClusterLink />
-      {panelParams.panel === panels.editClusterLink && panelIdentity && (
-        <EditClusterLinkPanel identity={panelIdentity} />
+      {panelParams.panel === panels.editClusterLink && panelLink && (
+        <EditClusterLinkPanel
+          identity={panelIdentity}
+          clusterLink={panelLink}
+        />
       )}
     </>
   );

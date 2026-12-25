@@ -11,22 +11,21 @@ import {
   useToastNotification,
 } from "@canonical/react-components";
 import NotificationRow from "components/NotificationRow";
-import HelpLink from "components/HelpLink";
-import { queryKeys } from "util/queryKeys";
-import { fetchConfigOptions, updateSettings } from "api/server";
-import { useQuery } from "@tanstack/react-query";
+import SettingsExplanationTooltip from "pages/settings/SettingsExplanationTooltip";
+import { updateSettings } from "api/server";
 import { toConfigFields } from "util/config";
 import PageHeader from "components/PageHeader";
+import { useConfigOptions } from "context/useConfigOptions";
 import { useSupportedFeatures } from "context/useSupportedFeatures";
 import { useServerEntitlements } from "util/entitlements/server";
 import { useClusteredSettings } from "context/useClusteredSettings";
-import { useProjects } from "context/useProjects";
 import {
   type UserSetting,
   getConfigFieldClusteredValue,
   getUserSettings,
 } from "util/settings";
 import {
+  getMovedSettingRow,
   getSettingRow,
   getUserSettingInputRow,
   getAddSettingButton,
@@ -43,20 +42,13 @@ const Settings: FC = () => {
   const notify = useNotify();
   const toastNotify = useToastNotification();
 
-  const {
-    hasMetadataConfiguration,
-    settings,
-    isSettingsLoading,
-    settingsError,
-  } = useSupportedFeatures();
-
-  const { data: projects = [] } = useProjects();
+  const { settings, isSettingsLoading, settingsError } = useSupportedFeatures();
 
   useEffect(() => {
     if (userSettings.length === 0 && !isSettingsLoading) {
-      setUserSettings(getUserSettings(settings?.config ?? {}, projects));
+      setUserSettings(getUserSettings(settings?.config ?? {}));
     }
-  }, [settings, projects, isSettingsLoading]);
+  }, [settings, isSettingsLoading]);
 
   const saveUserSetting = (index: number) => {
     const key = `user.${userSettings[index].key}`;
@@ -109,10 +101,8 @@ const Settings: FC = () => {
 
   const { canEditServerConfiguration } = useServerEntitlements();
 
-  const { data: configOptions, isLoading: isConfigOptionsLoading } = useQuery({
-    queryKey: [queryKeys.configOptions],
-    queryFn: async () => fetchConfigOptions(hasMetadataConfiguration),
-  });
+  const { data: configOptions, isLoading: isConfigOptionsLoading } =
+    useConfigOptions();
   const { data: clusteredSettings = [], error: clusterError } =
     useClusteredSettings();
 
@@ -158,14 +148,16 @@ const Settings: FC = () => {
   userSettings.filter(matchesQuery).forEach((setting, index) => {
     const isNewCategory = index === 0;
 
-    const row = setting.isSaved
-      ? getSettingRow(setting, isNewCategory, {}, deleteUserSetting, settings)
-      : getUserSettingInputRow(
-          userSettings,
-          index,
-          setUserSettings,
-          saveUserSetting,
-        );
+    const row = setting.isMovedToIdentityPage
+      ? getMovedSettingRow(setting, isNewCategory)
+      : setting.isSaved
+        ? getSettingRow(setting, isNewCategory, {}, deleteUserSetting, settings)
+        : getUserSettingInputRow(
+            userSettings,
+            index,
+            setUserSettings,
+            saveUserSetting,
+          );
 
     rows.push(row);
   });
@@ -181,12 +173,9 @@ const Settings: FC = () => {
           <PageHeader>
             <PageHeader.Left>
               <PageHeader.Title>
-                <HelpLink
-                  docPath="/server/"
-                  title="Learn more about server configuration"
-                >
+                <SettingsExplanationTooltip>
                   Settings
-                </HelpLink>
+                </SettingsExplanationTooltip>
               </PageHeader.Title>
               <PageHeader.Search>
                 <SearchBox
@@ -214,15 +203,6 @@ const Settings: FC = () => {
               titleElement="h2"
             >
               You do not have permission to view or edit server settings
-            </Notification>
-          )}
-          {!hasMetadataConfiguration && canEditServerConfiguration() && (
-            <Notification
-              severity="information"
-              title="Get more server settings"
-              titleElement="h2"
-            >
-              Update to LXD v5.19.0 or later to access more server settings
             </Notification>
           )}
           {canEditServerConfiguration() && (

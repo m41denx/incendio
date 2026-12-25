@@ -15,6 +15,11 @@ export default mergeConfig(
         provider: "istanbul",
         reportsDirectory: "coverage/unit",
       },
+      server: {
+        deps: {
+          inline: ["@canonical/react-ds-global"],
+        },
+      },
     },
   }),
 );

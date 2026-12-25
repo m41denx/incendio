@@ -20,6 +20,8 @@ import LoadBalancerPoolForm, {
   toLoadBalancerPool,
 } from "pages/networks/forms/LoadBalancerPoolForm";
 import { createLoadBalancerPool } from "api/load-balancer-pools";
+import { useEscCallback } from "context/useEscCallback";
+import LoadBalancerPoolExplanationTooltip from "pages/networks/LoadBalancerPoolExplanationTooltip";
 
 interface Props {
   network: LxdNetwork;
@@ -47,6 +49,8 @@ const CreateLoadBalancerPoolPanel: FC<Props> = ({
     panelParams.clear();
     notify.clear();
   };
+
+  useEscCallback(closePanel);
 
   const handleSubmit = (values: LoadBalancerPoolFormValues) => {
     const pool = toLoadBalancerPool(values);
@@ -89,7 +93,11 @@ const CreateLoadBalancerPoolPanel: FC<Props> = ({
   return (
     <SidePanel>
       <SidePanel.Header>
-        <SidePanel.HeaderTitle>Create load balancer pool</SidePanel.HeaderTitle>
+        <SidePanel.HeaderTitle>
+          <LoadBalancerPoolExplanationTooltip>
+            Create load balancer pool
+          </LoadBalancerPoolExplanationTooltip>
+        </SidePanel.HeaderTitle>
       </SidePanel.Header>
       <NotificationRow className="u-no-padding" />
       <LoadBalancerPoolForm formik={formik} network={network} />

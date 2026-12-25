@@ -1,28 +1,32 @@
 import {
-  ActionButton,
-  useNotify,
+  ConfirmationButton,
   useToastNotification,
 } from "@canonical/react-components";
 import { type FC, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import ConfirmationCheckbox from "components/ConfirmationCheckbox";
 import { useIsScreenBelow } from "context/useIsScreenBelow";
 import ProjectRichChip from "pages/projects/ProjectRichChip";
 import { useProjectEntitlements } from "util/entitlements/projects";
 import { updateReplicaMode } from "util/projects";
+import { queryKeys } from "util/queryKeys";
+import type { LxdProject } from "types/project";
 
 interface Props {
-  project: string;
+  project: LxdProject;
   isEdit: boolean;
 }
 
 const PromoteProjectBtn: FC<Props> = ({ project, isEdit }: Props) => {
   const [isPromoting, setIsPromoting] = useState(false);
   const isSmallScreen = useIsScreenBelow();
-  const notify = useNotify();
   const toastNotify = useToastNotification();
   const { canEditProject } = useProjectEntitlements();
+  const queryClient = useQueryClient();
+  const [isForce, setForce] = useState(false);
 
   const disabledReason = () => {
-    if (!canEditProject) {
+    if (!canEditProject(project)) {
       return "You do not have permission to edit this project";
     }
 
@@ -36,40 +40,62 @@ const PromoteProjectBtn: FC<Props> = ({ project, isEdit }: Props) => {
   const handleSuccess = () => {
     toastNotify.success(
       <>
-        Project <ProjectRichChip projectName={project} /> promoted to leader.
+        Project <ProjectRichChip projectName={project.name} /> promoted to
+        leader.
       </>,
     );
   };
 
   const handleFailure = (e: unknown) => {
-    notify.failure("Could not promote project to leader.", e as Error);
+    toastNotify.failure("Could not promote project to leader.", e as Error);
   };
 
   const promoteToLeader = () => {
     setIsPromoting(true);
-    updateReplicaMode(project, "leader", handleSuccess, handleFailure).finally(
-      () => {
-        setIsPromoting(false);
-      },
-    );
+    updateReplicaMode(
+      project.name,
+      "leader",
+      handleSuccess,
+      handleFailure,
+      isForce,
+    ).finally(() => {
+      setIsPromoting(false);
+      void queryClient.invalidateQueries({
+        queryKey: [queryKeys.projects, project.name],
+      });
+    });
   };
 
   return (
-    <ActionButton
+    <ConfirmationButton
       type="button"
       name="Promote to leader"
       hasIcon
       appearance="default"
       onClick={promoteToLeader}
       loading={isPromoting}
-      title={
+      onHoverText={
         disabledReason() ?? "Project will become the active replication source."
       }
-      className="u-no-margin--bottom"
       disabled={Boolean(disabledReason())}
+      confirmationModalProps={{
+        title: "Confirm promote",
+        children: (
+          <p>
+            This will promote project{" "}
+            <ProjectRichChip projectName={project.name} /> to leader.
+          </p>
+        ),
+        confirmButtonLabel: "Promote",
+        onConfirm: promoteToLeader,
+        confirmExtra: (
+          <ConfirmationCheckbox label="Force" confirmed={[isForce, setForce]} />
+        ),
+        confirmButtonAppearance: "positive",
+      }}
     >
       <span>{isSmallScreen ? "Promote" : "Promote to leader"}</span>
-    </ActionButton>
+    </ConfirmationButton>
   );
 };
 

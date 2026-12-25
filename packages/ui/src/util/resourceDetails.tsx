@@ -1,4 +1,5 @@
 import type { LxdImage } from "types/image";
+import { humanFileSize } from "util/helpers";
 
 export interface ResourceDetail {
   project?: string;
@@ -24,6 +25,7 @@ export type ResourceType =
   | "network"
   | "network-forward"
   | "bucket"
+  | "replicator"
   | "volume";
 
 // refer to api spec to see how the names can be extracted from resource url
@@ -92,4 +94,42 @@ export const extractResourceDetailsFromUrl = (
   }
 
   return resourceDetail;
+};
+
+// each resource type has specific columns to display, which should uniquely identify the resource
+export const getResourceOptionColumns = (type: string) => {
+  const resourceOptionColumns: Record<string, (keyof ResourceDetail)[]> = {
+    image: ["description", "aliases", "fingerprint", "imageType", "project"],
+    image_alias: ["name", "project"],
+    instance: ["name", "project"],
+    network: ["name", "project"],
+    network_acl: ["name", "project"],
+    network_zone: ["name", "project"],
+    profile: ["name", "project"],
+    storage_bucket: ["name", "project"],
+    storage_volume: ["name", "pool", "project"],
+    default: ["name"],
+  };
+
+  return resourceOptionColumns[type] ?? resourceOptionColumns.default;
+};
+
+export const getCpuText = (percentage: number, isShort?: boolean): string => {
+  if (isShort) {
+    return `Load average (${percentage.toFixed(0)}%)`;
+  }
+  return `Load average in the last minute (${percentage.toFixed(0)}%)`;
+};
+
+export const getMemoryText = (
+  used: number,
+  total: number,
+  percentage: number,
+  isShort?: boolean,
+): string => {
+  if (isShort) {
+    return `${humanFileSize(used)} of ${humanFileSize(total)} (${percentage.toFixed(0)}%)`;
+  }
+
+  return `${humanFileSize(used)} of ${humanFileSize(total)} used (${percentage.toFixed(0)}%)`;
 };

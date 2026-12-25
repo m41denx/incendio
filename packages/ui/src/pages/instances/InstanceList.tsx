@@ -26,7 +26,7 @@ import InstanceLink from "pages/instances/InstanceLink";
 import ColumnSelector from "components/ColumnSelector";
 import SelectableMainTable from "components/SelectableMainTable";
 import InstanceBulkActions from "pages/instances/actions/InstanceBulkActions";
-import { getIpAddresses, sortIpv6Addresses } from "util/networks";
+import { getIpAddresses } from "util/networks";
 import InstanceBulkDelete from "pages/instances/actions/InstanceBulkDelete";
 import MigrateInstanceBulkBtn from "pages/instances/actions/MigrateInstanceBulkBtn";
 import ReceiveMigrationBtn from "pages/instances/actions/ReceiveMigrationBtn";
@@ -70,7 +70,7 @@ import {
 } from "util/operations";
 import NotificationRow from "components/NotificationRow";
 import SelectedTableNotification from "components/SelectedTableNotification";
-import HelpLink from "components/HelpLink";
+import InstanceExplanationTooltip from "pages/instances/InstanceExplanationTooltip";
 import useSortTableData from "util/useSortTableData";
 import PageHeader from "components/PageHeader";
 import InstanceDetailPanel from "./InstanceDetailPanel";
@@ -92,11 +92,11 @@ import {
 import DocLink from "components/DocLink";
 import TruncatedList from "components/TruncatedList";
 import ClusterMemberRichChip from "pages/cluster/ClusterMemberRichChip";
-import { ROOT_PATH } from "util/rootPath";
 import ProjectRichChip from "pages/projects/ProjectRichChip";
 import InstanceCreationProgress from "components/InstanceCreationProgress";
 import { useSettings } from "context/useSettings";
 import { isClusteredServer } from "util/settings";
+import { ROOT_PATH } from "util/rootPath";
 
 const loadHidden = () => {
   const saved = localStorage.getItem("instanceListHiddenColumns");
@@ -265,6 +265,9 @@ const InstanceList: FC = () => {
   };
 
   const filteredInstances = instances.filter((item) => {
+    if (creationNames.includes(item.name)) {
+      return false;
+    }
     return showInstance(item, clientFilters);
   });
 
@@ -459,7 +462,7 @@ const InstanceList: FC = () => {
       };
 
       const ipv4 = getIpAddresses(instance, "inet");
-      const ipv6 = sortIpv6Addresses(getIpAddresses(instance, "inet6"));
+      const ipv6 = getIpAddresses(instance, "inet6");
 
       const loadingType = instanceLoading.getType(instance);
 
@@ -707,12 +710,9 @@ const InstanceList: FC = () => {
           <PageHeader>
             <PageHeader.Left>
               <PageHeader.Title>
-                <HelpLink
-                  docPath="/explanation/instances/#expl-instances"
-                  title="Learn more about instances"
-                >
+                <InstanceExplanationTooltip>
                   Instances
-                </HelpLink>
+                </InstanceExplanationTooltip>
               </PageHeader.Title>
               {hasInstances && selectedNames.length === 0 && (
                 <PageHeader.Search>
@@ -720,7 +720,7 @@ const InstanceList: FC = () => {
                 </PageHeader.Search>
               )}
               {selectedNames.length > 0 && (
-                <>
+                <div>
                   <InstanceBulkActions
                     instances={selectedInstances}
                     onStart={() => {
@@ -744,7 +744,7 @@ const InstanceList: FC = () => {
                       setProcessingNames([]);
                     }}
                   />
-                </>
+                </div>
               )}
             </PageHeader.Left>
             {hasInstances && selectedNames.length === 0 && (
@@ -876,8 +876,9 @@ const InstanceList: FC = () => {
                 title="No instances found"
               >
                 <p>
-                  There are no instances in {project ? "this" : "any"} project.
-                  {canCreateInstances(project)
+                  There are no instances in {isAllProjects ? "any" : "this"}{" "}
+                  project.
+                  {canCreateInstances(projectForCreation)
                     ? " Spin up your first instance!"
                     : ""}
                 </p>

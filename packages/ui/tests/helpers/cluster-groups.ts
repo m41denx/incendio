@@ -1,20 +1,13 @@
 import type { Page } from "@playwright/test";
 import { gotoURL } from "./navigate";
 import { randomNameSuffix } from "./name";
-import { test, type LxdVersions } from "../fixtures/lxd-test";
 import { dismissNotification } from "./notification";
-
-export const skipIfNotSupported = (lxdVersion: LxdVersions) => {
-  test.skip(
-    lxdVersion === "5.0-edge",
-    "Cluster tests not supported for lxd 5.0",
-  );
-};
 
 export const isServerClustered = async (page: Page) => {
   await gotoURL(page, "/ui/");
+  await page.getByRole("button", { name: "Clustering", exact: true }).click();
 
-  if ((await page.getByRole("button", { name: "Clustering" }).count()) === 0) {
+  if ((await page.getByRole("link", { name: "Members" }).count()) === 0) {
     return false;
   } else {
     return true;
@@ -28,7 +21,7 @@ export const randomGroupName = (): string => {
 export const createClusterGroup = async (page: Page, group: string) => {
   await gotoURL(page, "/ui/");
   await page.getByRole("button", { name: "Clustering" }).click();
-  await page.getByRole("link", { name: "Groups" }).click();
+  await page.getByRole("link", { name: "Cluster groups" }).click();
   await page.getByRole("button", { name: "Create group" }).click();
   await page.getByPlaceholder("Enter name").click();
   await page.getByPlaceholder("Enter name").fill(group);
@@ -41,7 +34,7 @@ export const createClusterGroup = async (page: Page, group: string) => {
 export const deleteClusterGroup = async (page: Page, group: string) => {
   await gotoURL(page, "/ui/");
   await page.getByRole("button", { name: "Clustering" }).click();
-  await page.getByRole("link", { name: "Groups" }).click();
+  await page.getByRole("link", { name: "Cluster groups" }).click();
   await page
     .getByRole("row", { name: group })
     .getByRole("button", { name: "Delete group" })
@@ -58,7 +51,7 @@ export const toggleClusterGroupMember = async (
 ) => {
   await gotoURL(page, "/ui/");
   await page.getByRole("button", { name: "Clustering" }).click();
-  await page.getByRole("link", { name: "Groups" }).click();
+  await page.getByRole("link", { name: "Cluster groups" }).click();
   await page
     .getByRole("row", { name: group })
     .getByRole("button", { name: "Edit group" })

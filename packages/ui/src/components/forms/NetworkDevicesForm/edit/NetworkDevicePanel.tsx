@@ -51,6 +51,7 @@ import { Link } from "react-router";
 import { ROOT_PATH } from "util/rootPath";
 import { useSupportedFeatures } from "context/useSupportedFeatures";
 import type { CreateInstanceFormValues } from "types/forms/instanceAndProfile";
+import { useEscCallback } from "context/useEscCallback";
 
 interface Props {
   project: string;
@@ -443,6 +444,8 @@ const NetworkDevicePanel: FC<Props> = ({
     notify.clear();
     panelParams.clear();
   };
+
+  useEscCallback(handleCancel);
 
   if (!isLoading && !isCreatingLocal && !device && !inheritedDevice) {
     return (

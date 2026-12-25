@@ -19,6 +19,8 @@ import { ImageRegistryForm } from "../ImageRegistryForm";
 import ImageRegistryRichChip from "../ImageRegistryRichChip";
 import type { LxdImageRegistry, LxdImageRegistryConfig } from "types/image";
 import { useImageRegistry } from "context/useImageRegistries";
+import { useEscCallback } from "context/useEscCallback";
+import ImageRegistryExplanationTooltip from "pages/images/ImageRegistryExplanationTooltip";
 
 export const EditImageRegistryPanel: FC = () => {
   const panelParams = usePanelParams();
@@ -36,19 +38,17 @@ export const EditImageRegistryPanel: FC = () => {
     notify.clear();
   };
 
+  useEscCallback(closePanel);
+
   const getPayload = () => {
     const isSimpleStreams = formik.values.protocol === "simplestreams";
-    const isPublic = isSimpleStreams || formik.values.cluster === "";
-    const config: LxdImageRegistryConfig = {
-      public: isPublic ? "true" : "false",
-    };
+    const config: LxdImageRegistryConfig = {};
 
     if (isSimpleStreams) {
       config.url = formik.values.url;
     } else {
       config.cluster = formik.values.cluster;
       config.source_project = formik.values.sourceProject;
-      config.url = formik.values.url;
     }
 
     return {
@@ -107,7 +107,11 @@ export const EditImageRegistryPanel: FC = () => {
     <>
       <SidePanel>
         <SidePanel.Header>
-          <SidePanel.HeaderTitle>Edit image registry</SidePanel.HeaderTitle>
+          <SidePanel.HeaderTitle>
+            <ImageRegistryExplanationTooltip>
+              Edit image registry
+            </ImageRegistryExplanationTooltip>
+          </SidePanel.HeaderTitle>
         </SidePanel.Header>
         <NotificationRow className="u-no-padding" />
         <SidePanel.Content className="u-no-padding">

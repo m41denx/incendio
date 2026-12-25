@@ -40,7 +40,7 @@ const config: PlaywrightTestConfig<TestOptions> = {
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Maximum time each action such as `click()` can take. Defaults to 0 (no limit). */
-    actionTimeout: 0,
+    actionTimeout: 120_000,
     baseURL: "https://localhost:8407/",
     ignoreHTTPSErrors: true,
     video: "retain-on-failure",
@@ -65,42 +65,13 @@ const config: PlaywrightTestConfig<TestOptions> = {
       testMatch: "login.spec.ts",
     },
     {
-      name: "chromium:lxd-5.0-edge:unclustered",
-      use: {
-        ...devices["Desktop Chrome"],
-        lxdVersion: "5.0-edge",
-      },
-    },
-    {
-      name: "firefox:lxd-5.0-edge:unclustered",
-      use: {
-        ...devices["Desktop Firefox"],
-        lxdVersion: "5.0-edge",
-      },
-    },
-    {
-      name: "chromium:lxd-5.21-edge:unclustered",
-      use: {
-        ...devices["Desktop Chrome"],
-        lxdVersion: "5.21-edge",
-      },
-      dependencies: ["login-chromium"],
-    },
-    {
-      name: "firefox:lxd-5.21-edge:unclustered",
-      use: {
-        ...devices["Desktop Firefox"],
-        lxdVersion: "5.21-edge",
-      },
-      dependencies: ["login-firefox"],
-    },
-    {
       name: "chromium:lxd-latest-edge:unclustered",
       use: {
         ...devices["Desktop Chrome"],
         lxdVersion: "latest-edge",
       },
       dependencies: ["login-chromium"],
+      testIgnore: "a11y-audit.spec.ts",
     },
     {
       name: "firefox:lxd-latest-edge:unclustered",
@@ -109,24 +80,25 @@ const config: PlaywrightTestConfig<TestOptions> = {
         lxdVersion: "latest-edge",
       },
       dependencies: ["login-firefox"],
+      testIgnore: "a11y-audit.spec.ts",
     },
     {
-      name: "chromium:lxd-5.21-edge:single-node-cluster",
+      name: "chromium:lxd-latest-stable:unclustered",
       use: {
         ...devices["Desktop Chrome"],
-        lxdVersion: "5.21-edge",
+        lxdVersion: "latest-stable",
       },
       dependencies: ["login-chromium"],
-      testMatch: "enable-clustering.spec.ts",
+      testIgnore: "a11y-audit.spec.ts",
     },
     {
-      name: "firefox:lxd-5.21-edge:single-node-cluster",
+      name: "firefox:lxd-latest-stable:unclustered",
       use: {
         ...devices["Desktop Firefox"],
-        lxdVersion: "5.21-edge",
+        lxdVersion: "latest-stable",
       },
       dependencies: ["login-firefox"],
-      testMatch: "enable-clustering.spec.ts",
+      testIgnore: "a11y-audit.spec.ts",
     },
     {
       name: "chromium:lxd-latest-edge:single-node-cluster",
@@ -147,20 +119,22 @@ const config: PlaywrightTestConfig<TestOptions> = {
       testMatch: "enable-clustering.spec.ts",
     },
     {
-      name: "chromium:lxd-5.21-edge:clustered",
+      name: "chromium:lxd-latest-stable:single-node-cluster",
       use: {
         ...devices["Desktop Chrome"],
-        lxdVersion: "5.21-edge",
+        lxdVersion: "latest-stable",
       },
-      testMatch: "*-clustered.spec.ts",
+      dependencies: ["login-chromium"],
+      testMatch: "enable-clustering.spec.ts",
     },
     {
-      name: "firefox:lxd-5.21-edge:clustered",
+      name: "firefox:lxd-latest-stable:single-node-cluster",
       use: {
         ...devices["Desktop Firefox"],
-        lxdVersion: "5.21-edge",
+        lxdVersion: "latest-stable",
       },
-      testMatch: "*-clustered.spec.ts",
+      dependencies: ["login-firefox"],
+      testMatch: "enable-clustering.spec.ts",
     },
     {
       name: "chromium:lxd-latest-edge:clustered",
@@ -179,6 +153,22 @@ const config: PlaywrightTestConfig<TestOptions> = {
       testMatch: "*-clustered.spec.ts",
     },
     {
+      name: "chromium:lxd-latest-stable:clustered",
+      use: {
+        ...devices["Desktop Chrome"],
+        lxdVersion: "latest-stable",
+      },
+      testMatch: "*-clustered.spec.ts",
+    },
+    {
+      name: "firefox:lxd-latest-stable:clustered",
+      use: {
+        ...devices["Desktop Firefox"],
+        lxdVersion: "latest-stable",
+      },
+      testMatch: "*-clustered.spec.ts",
+    },
+    {
       name: "coverage",
       use: {
         ...devices["Desktop Chrome"],
@@ -186,6 +176,8 @@ const config: PlaywrightTestConfig<TestOptions> = {
         hasCoverage: true,
       },
       dependencies: ["login-chromium"],
+      // a11y audit adds no code coverage; it runs in its own a11y-audit project
+      testIgnore: "a11y-audit.spec.ts",
     },
     {
       name: "coverage:cluster-enable",
@@ -221,6 +213,25 @@ const config: PlaywrightTestConfig<TestOptions> = {
         lxdVersion: "latest-edge",
       },
       testMatch: "docs-screenshots-clustered.spec.ts",
+    },
+    {
+      name: "a11y-audit",
+      use: {
+        ...devices["Desktop Chrome"],
+        launchOptions: {
+          /* We launch chromium with the --unsafely-treat-insecure-origin-as-secure
+           * flag to simulate a secure context at least when running headed tests.
+           * In headless mode, it would not work anyway, see following bug:
+           * https://issues.chromium.org/issues/41380386 */
+          args: [
+            `--unsafely-treat-insecure-origin-as-secure=${(
+              process.env.BASE_URL ?? "https://localhost:8407"
+            ).replace(/\/$/, "")}`,
+          ],
+        },
+      },
+      dependencies: ["login-chromium"],
+      testMatch: "a11y-audit.spec.ts",
     },
   ],
 };

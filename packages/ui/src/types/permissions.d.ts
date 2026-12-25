@@ -5,15 +5,23 @@ export interface LxdIdentity {
   type:
     | "Client certificate"
     | "Client certificate (pending)"
+    | "Client certificate (restricted)"
     | "Client certificate (unrestricted)"
     | "Cluster link certificate"
     | "Cluster link certificate (pending)"
+    | "Metrics certificate (restricted)"
     | "Metrics certificate (unrestricted)"
     | "OIDC client"
-    | "Server certificate";
+    | "Client token bearer"
+    | "Initial UI token bearer"
+    | "Server certificate"
+    | "DevLXD token bearer";
   name: string;
-  authentication_method: typeof AUTH_METHOD.TLS | typeof AUTH_METHOD.OIDC;
-  tls_certificate: string;
+  authentication_method:
+    | typeof AUTH_METHOD.TLS
+    | typeof AUTH_METHOD.OIDC
+    | typeof AUTH_METHOD.BEARER;
+  tls_certificate?: string;
   groups?: string[] | null;
   effective_groups?: string[];
   effective_permissions?: LxdPermission[];
@@ -27,6 +35,7 @@ export interface LxdAuthGroup {
   description: string;
   permissions?: LxdPermission[];
   identities?: {
+    bearer?: string[];
     oidc?: string[];
     tls?: string[];
   };

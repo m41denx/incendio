@@ -1,5 +1,10 @@
-import type { FC, ReactNode } from "react";
-import { Form, Input, Select } from "@canonical/react-components";
+import type { ChangeEvent, FC, ReactNode } from "react";
+import {
+  CheckboxInput,
+  Form,
+  Input,
+  Select,
+} from "@canonical/react-components";
 import type { FormikProps } from "formik/dist/types";
 import AutoExpandingTextArea from "components/AutoExpandingTextArea";
 import type { LxdNetwork } from "types/network";
@@ -267,13 +272,12 @@ const NetworkLocalPeeringForm: FC<Props> = ({ formik, network, isEditing }) => {
           )}
 
           {!isEditing && (
-            <Input
+            <CheckboxInput
               id="createMutualPeering"
               name="createMutualPeering"
-              type="checkbox"
               label="Create mutual peering"
               checked={formik.values.createMutualPeering}
-              onChange={(e) => {
+              onChange={(e: ChangeEvent<HTMLInputElement>) => {
                 formik.setFieldValue("createMutualPeering", e.target.checked);
               }}
               disabled={

@@ -1,9 +1,26 @@
+.issue-token-button-wrapper {
+  align-self: flex-end;
+  margin-bottom: 0.7rem;
+  margin-left: 0.8rem;
+}
+
+.identity-type-chip-tooltip .p-tooltip__message {
+  white-space: normal;
+  width: 18rem;
+}
+
+.identity-type-chip-tooltip-title {
+  border-bottom: $border-thin;
+  margin-bottom: $spv--small;
+  padding-bottom: $spv--small;
+}
+
+.identity-type-chip-tooltip-wrapper {
+  width: 100%;
+}
+
 .permission-identities-list {
   .permission-identities-table {
-    .auth-method {
-      width: 8rem;
-    }
-
     .group-count {
       width: 6rem;
     }
@@ -12,29 +29,14 @@
       width: 8.5rem;
     }
 
-    @media screen and (width < 1300px) {
-      .auth-method {
-        display: none;
-      }
+    // let the expiry warning icon wrap onto its own line instead of
+    // being clipped or overflowing the cell/card boundary on narrow screens
+    .expires {
+      white-space: normal;
     }
 
-    @media screen and (width < 1000px) {
-      .group-count {
-        display: none;
-      }
-    }
-
-    @media screen and (width < 900px) {
-      .select,
-      .identity-type {
-        display: none;
-      }
-    }
-
-    @media screen and (width < 600px) {
-      .identity-id {
-        display: none;
-      }
+    .name:not(:has(.tag)) .resource-label {
+      max-width: 100%;
     }
   }
 
@@ -64,5 +66,32 @@
     align-items: center;
     display: flex;
     justify-content: center;
+  }
+}
+
+.choose-identity-type {
+  margin-top: $spv--large;
+}
+
+.token-expiry-selector {
+  padding-left: $spv--x-small;
+}
+
+.token-expiry-custom {
+  align-items: flex-start;
+  display: flex;
+  gap: $sph--large;
+}
+
+.edit-identity-panel {
+  padding-top: 0 !important;
+
+  .p-panel__content {
+    margin-left: 0;
+    padding-top: 0;
+  }
+
+  tr:last-child {
+    border: 0;
   }
 }

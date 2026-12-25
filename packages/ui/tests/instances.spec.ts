@@ -1,5 +1,6 @@
 import { test, expect } from "./fixtures/lxd-test";
 import {
+  addUserKey,
   createAndStartInstance,
   createInstance,
   deleteInstance,
@@ -10,10 +11,28 @@ import {
   renameInstance,
   saveInstance,
   selectAllInstances,
+  userKeyRow,
   visitAndStartInstance,
   visitAndStopInstance,
   visitInstance,
 } from "./helpers/instances";
+import {
+  visitFileExplorer,
+  randomFileName,
+  randomDirectoryName,
+  randomSymlinkName,
+  openDirectory,
+  assertFileExists,
+  assertFileNotExists,
+  assertDirectoryExists,
+  deleteFile,
+  downloadFile,
+  uploadFile,
+  createFile,
+  createDirectory,
+  createSymlink,
+  openSymlink,
+} from "./helpers/instance-file-explorer";
 import {
   assertCode,
   assertReadMode,
@@ -33,7 +52,11 @@ import { assertTextVisible } from "./helpers/permissions";
 import { createPool, deletePool, randomPoolName } from "./helpers/storagePool";
 import { gotoURL } from "./helpers/navigate";
 import { execSync } from "child_process";
+import { rmSync } from "fs";
 import { dismissNotification } from "./helpers/notification";
+import { getLxcCmd } from "./helpers/auth";
+import { runCommand } from "./helpers/shell";
+import { searchEntityListPage } from "./helpers/search";
 
 let instance = randomInstanceName();
 let vmInstance = randomInstanceName();
@@ -176,7 +199,7 @@ test("instance edit security policies", async ({ page }) => {
   );
 });
 
-test("instance edit snapshot configuration", async ({ page, lxdVersion }) => {
+test("instance edit snapshot configuration", async ({ page }) => {
   await editInstance(page, instance);
 
   await page
@@ -186,7 +209,7 @@ test("instance edit snapshot configuration", async ({ page, lxdVersion }) => {
   await setInput(page, "Snapshot name", "Enter name pattern", "snap123");
   await setInput(page, "Expire after", "Enter expiry expression", "3m");
   await setOption(page, "Snapshot stopped instances", "true");
-  await setSchedule(page, "@daily", lxdVersion);
+  await setSchedule(page, "@daily");
 
   await saveInstance(page, instance, 4);
 
@@ -211,37 +234,80 @@ test("instance edit cloud init configuration", async ({ page }) => {
   await assertCode(page, "Vendor data", "baz:");
 });
 
-test("instance create vm with security.secureboot", async ({
-  page,
-  lxdVersion,
-}) => {
-  test.skip(
-    Boolean(process.env.DISABLE_VM_TESTS),
-    "deactivated due to DISABLE_VM_TESTS environment variable",
-  );
-  test.skip(
-    lxdVersion === "latest-edge",
-    "security.secureboot is not supported in newer LXD versions",
-  );
+test("instance edit user keys", async ({ page }) => {
+  const table = page.locator("#user-keys-table");
 
-  await editInstance(page, vmInstance);
+  await editInstance(page, instance);
+  await addUserKey(page, 1, "owner", "alice");
 
-  await page.getByText("Security policies").click();
-  await setOption(page, "Enable secureboot (VMs only)", "true");
+  await saveInstance(page, instance, 1);
 
-  await saveInstance(page, vmInstance, 1);
+  await page.getByTestId("tab-link-Overview").click();
+  await expect(userKeyRow(page, "owner", "alice")).toBeVisible();
 
-  await assertReadMode(page, "Enable secureboot (VMs only)", "true");
+  await editInstance(page, instance);
+  await table.getByRole("button", { name: "Edit owner" }).click();
+  // editing a row focuses its value input
+  await expect(page.getByLabel("User key value 1")).toBeFocused();
+  await page.getByLabel("User key 1", { exact: true }).fill("maintainer");
+  // a row without a key neither blocks the save nor is persisted
+  await page.getByRole("button", { name: "Add user key" }).click();
+  await page.getByLabel("User key value 2").fill("orphan");
+  await expect(
+    table.getByText("Key is required, this entry will not be saved"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Add user key" }).click();
+  await page.getByLabel("User key 3", { exact: true }).fill("pending");
+  await expect(
+    table.getByText("Value is required, this entry will not be saved"),
+  ).toBeVisible();
+
+  await saveInstance(page, instance, 2);
+
+  await page.getByTestId("tab-link-Overview").click();
+  await expect(userKeyRow(page, "maintainer", "alice")).toBeVisible();
+  await expect(userKeyRow(page, "owner", "alice")).toBeHidden();
+
+  const listTable = page.locator(".user-key-list-table");
+  await expect(listTable).not.toContainText("orphan");
+  await expect(listTable).not.toContainText("pending");
+
+  await editInstance(page, instance);
+  // editing any field puts the whole form, including the user keys, in edit mode
+  await page.getByPlaceholder("Enter description").fill("an unrelated edit");
+  await expect(page.getByLabel("User key 1", { exact: true })).toBeVisible();
+
+  await table.getByRole("button", { name: "Remove user key 1" }).click();
+
+  await saveInstance(page, instance, 2);
+
+  await page.getByTestId("tab-link-Overview").click();
+  await expect(userKeyRow(page, "maintainer", "alice")).toBeHidden();
 });
 
-test("instance create vm with boot.mode", async ({ page, lxdVersion }) => {
+test("instance search by user key", async ({ page }) => {
+  const lxc = getLxcCmd();
+  runCommand(`${lxc} config set ${instance} user.team blue`);
+
+  await gotoURL(page, "/ui/project/default/instances");
+  await searchEntityListPage(page, "user.team=blue");
+  await expect(
+    page.getByRole("link", { name: instance }).first(),
+  ).toBeVisible();
+
+  await gotoURL(page, "/ui/project/default/instances");
+  await searchEntityListPage(page, "user.team=red");
+  await expect(
+    page.getByText("No instance found matching this search"),
+  ).toBeVisible();
+
+  runCommand(`${lxc} config unset ${instance} user.team`);
+});
+
+test("instance create vm with boot.mode", async ({ page }) => {
   test.skip(
     Boolean(process.env.DISABLE_VM_TESTS),
     "deactivated due to DISABLE_VM_TESTS environment variable",
-  );
-  test.skip(
-    lxdVersion === "5.21-edge" || lxdVersion === "5.0-edge",
-    "Boot mode configuration is not supported in older LXD versions",
   );
 
   await editInstance(page, vmInstance);
@@ -254,7 +320,7 @@ test("instance create vm with boot.mode", async ({ page, lxdVersion }) => {
   await assertReadMode(page, "Boot mode", "uefi-nosecureboot");
 });
 
-test("instance yaml edit", async ({ page, lxdVersion }) => {
+test("instance yaml edit", async ({ page }) => {
   test.skip(
     Boolean(process.env.DISABLE_VM_TESTS),
     "deactivated due to DISABLE_VM_TESTS environment variable",
@@ -264,9 +330,11 @@ test("instance yaml edit", async ({ page, lxdVersion }) => {
   await page.getByText("YAML configuration").click();
   await page.getByRole("button", { name: "Close notification" }).click();
 
+  // wait for 1 second to ensure any re-rendering is complete
+  await page.waitForTimeout(1000);
+
   await page.locator(".cm-editor").click();
-  const editorLine = lxdVersion === "5.0-edge" ? "architecture" : "description";
-  await page.getByText(editorLine, { exact: true }).click();
+  await page.getByText("description", { exact: true }).click();
   await page.keyboard.press("ControlOrMeta+f");
   await page.getByPlaceholder("Find").fill("description: ''");
   await page.getByPlaceholder("Find").press("Escape");
@@ -295,6 +363,7 @@ test("Copy an instance", async ({ page }) => {
 
 test("Bulk start, pause, unpause and stop instances", async ({ page }) => {
   await gotoURL(page, "/ui/");
+  await page.getByRole("link", { name: "Instances", exact: true }).click();
   await page.getByPlaceholder("Search").click();
   await page.getByPlaceholder("Search and filter").fill(instance);
   await page.getByPlaceholder("Search and filter").press("Enter");
@@ -362,6 +431,7 @@ test("Export and Upload an instance backup", async ({ page }) => {
 
   //Upload an instance
   await gotoURL(page, "/ui/");
+  await page.getByRole("link", { name: "Instances", exact: true }).click();
   await page.getByRole("button", { name: "Create instance" }).click();
   await page.getByRole("button", { name: "Upload instance file" }).click();
   await page.waitForLoadState("networkidle");
@@ -391,6 +461,7 @@ test("Create instance from external instance file", async ({
     `curl -L -o ${instanceFile} https://cloud-images.ubuntu.com/minimal/releases/jammy/release/ubuntu-22.04-minimal-cloudimg-amd64.img`,
   );
   await gotoURL(page, "/ui/");
+  await page.getByRole("link", { name: "Instances", exact: true }).click();
   await page.getByRole("button", { name: "Create instance" }).click();
   await page.getByRole("button", { name: "Upload instance file" }).click();
   await page.getByText("External format (.qcow2, .").click();
@@ -412,18 +483,6 @@ test("Move instance root storage volume to a different pool", async ({
   // Migrate back to default so that the Pool can be deleted
   await migrateInstanceRootStorage(page, instance, "default");
   await deletePool(page, targetPool);
-});
-
-test("'Other' tab is removed when config/creating Instances, on LXD Version 5.0", async ({
-  page,
-  lxdVersion,
-}) => {
-  test.skip(
-    lxdVersion != "5.0-edge",
-    "Newer LXD versions has the metadata_configuration API extension.",
-  );
-  await editInstance(page, instance);
-  await expect(page.getByText("Other", { exact: true })).not.toBeVisible();
 });
 
 test("instance deletion (with and without force delete support)", async ({
@@ -451,4 +510,155 @@ test("instance deletion (with and without force delete support)", async ({
   await expect(
     page.getByText(`Instance ${toDeleteInstance} deleted.`),
   ).toBeVisible();
+});
+
+// File Explorer Tests
+
+test("navigate with breadcrumb navigation", async ({ page }) => {
+  await visitAndStartInstance(page, instance);
+  await visitFileExplorer(page, instance);
+
+  await assertDirectoryExists(page, "root");
+  await assertDirectoryExists(page, "home");
+  await assertDirectoryExists(page, "etc");
+  await assertDirectoryExists(page, "var");
+  await assertDirectoryExists(page, "tmp");
+
+  await openDirectory(page, "var");
+  await openDirectory(page, "log");
+  await expect(page).toHaveURL(/path=%2Fvar%2Flog/);
+
+  const breadcrumb = page.getByRole("navigation", {
+    name: "File Explorer Path",
+  });
+  await expect(
+    breadcrumb.getByRole("link", { name: "root", exact: true }),
+  ).toBeVisible();
+  await expect(
+    breadcrumb.getByRole("link", { name: "var", exact: true }),
+  ).toBeVisible();
+  await expect(breadcrumb.getByText("log", { exact: true })).toBeVisible();
+
+  // Click on breadcrumb to go back to the parent directory
+  const parentBreadcrumb = breadcrumb.getByRole("link", {
+    name: "var",
+    exact: true,
+  });
+  await parentBreadcrumb.click();
+
+  await expect(page).toHaveURL(/path=%2Fvar/);
+  await assertDirectoryExists(page, "log");
+});
+
+test("upload, download, and delete file from file explorer", async ({
+  page,
+}, testInfo) => {
+  await visitAndStartInstance(page, instance);
+  await visitFileExplorer(page, instance);
+
+  await openDirectory(page, "tmp");
+
+  const sourceFileName = randomFileName();
+  const targetFileName = randomFileName();
+  const stagedDownloadPath = testInfo.outputPath(targetFileName);
+
+  // Create the source file inside the instance so the explorer has something to download.
+  await createFile(page, instance, sourceFileName);
+  await assertFileExists(page, sourceFileName);
+
+  try {
+    // Download the source file to the test output directory, then reuse that file for upload.
+    const download = await downloadFile(page, sourceFileName);
+    await download.saveAs(stagedDownloadPath);
+
+    expect(download.suggestedFilename()).toBe(sourceFileName);
+
+    const rows = page.getByRole("grid").first().getByRole("row");
+    const rowCount = await rows.count();
+
+    // Upload the downloaded copy and verify the directory now contains both files.
+    await uploadFile(page, stagedDownloadPath);
+    await assertFileExists(page, sourceFileName);
+    await assertFileExists(page, targetFileName);
+    await expect(rows).toHaveCount(rowCount + 1);
+
+    // Remove the uploaded copy and original file created in the instance.
+    await deleteFile(page, targetFileName, instance);
+    await assertFileNotExists(page, targetFileName);
+
+    await deleteFile(page, sourceFileName, instance);
+    await assertFileNotExists(page, sourceFileName);
+    await expect(rows).toHaveCount(rowCount - 1);
+  } finally {
+    // Keep the test-results artifact directory clean for the post-test steps.
+    rmSync(stagedDownloadPath, { force: true });
+  }
+});
+
+test("create directory from file explorer", async ({ page }) => {
+  await visitAndStartInstance(page, instance);
+  await visitFileExplorer(page, instance);
+  await openDirectory(page, "tmp");
+
+  const directory = randomDirectoryName();
+  const directory2 = randomDirectoryName();
+
+  // Create a directory in tmp, then put another directory inside it.
+  await createDirectory(page, directory);
+  await assertDirectoryExists(page, directory);
+  await createDirectory(page, directory2, `/tmp/${directory}`);
+
+  // After creation the UI navigates to the parent path used for creation.
+  await expect(page).toHaveURL(new RegExp(`path=%2Ftmp%2F${directory}`));
+  await assertDirectoryExists(page, directory2);
+});
+
+test("file explorer follows symlinks to directories", async ({ page }) => {
+  // Create a directory and add a file that should still be visible after resolving the symlink.
+  await visitAndStartInstance(page, instance);
+  await visitFileExplorer(page, instance);
+  await openDirectory(page, "tmp");
+  const targetDirectoryName = randomDirectoryName();
+  const targetFileName = randomFileName();
+  const symlinkName = randomSymlinkName();
+  await createDirectory(page, targetDirectoryName);
+  await assertDirectoryExists(page, targetDirectoryName);
+  await openDirectory(page, targetDirectoryName);
+  await createFile(page, instance, targetFileName);
+  await assertFileExists(page, targetFileName);
+
+  // Go back to tmp and create the symlink that points at the new directory.
+  await page
+    .getByRole("navigation", { name: "File Explorer Path" })
+    .getByRole("link", { name: "tmp", exact: true })
+    .click();
+  await createSymlink(page, instance, symlinkName, targetDirectoryName);
+
+  // Open the symlink and let the file explorer resolve it to the target directory.
+  await openSymlink(page, symlinkName);
+
+  // The browser stays on the symlink path, but the target file should be visible.
+  await expect(page).toHaveURL(new RegExp(`path=%2Ftmp%2F${symlinkName}`));
+  await assertFileExists(page, targetFileName);
+
+  const breadcrumb = page.getByRole("navigation", {
+    name: "File Explorer Path",
+  });
+  await expect(
+    breadcrumb.getByText(symlinkName, { exact: true }),
+  ).toBeVisible();
+});
+
+test("file explorer shows empty state for a stopped virtual machine", async ({
+  page,
+}) => {
+  test.skip(
+    Boolean(process.env.DISABLE_VM_TESTS),
+    "deactivated due to DISABLE_VM_TESTS environment variable",
+  );
+  await visitAndStopInstance(page, vmInstance);
+  await page.getByRole("tab", { name: "File Explorer" }).click();
+  await expect(page.getByText("Instance stopped")).toBeVisible();
+  await expect(page.getByText("Start the VM to browse files.")).toBeVisible();
+  await expect(page.getByText("Start instance")).toBeVisible();
 });

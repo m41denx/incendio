@@ -6,11 +6,16 @@ import {
   UNDEFINED_DATE,
 } from "util/helpers";
 import { ROOT_PATH } from "util/rootPath";
-import { Col, Row, useListener, useNotify } from "@canonical/react-components";
+import {
+  Col,
+  NotificationSeverity,
+  Row,
+  useListener,
+  useNotify,
+} from "@canonical/react-components";
 import type { LxdInstance } from "types/instance";
 import { updateMaxHeight } from "util/updateMaxHeight";
 import InstanceOverviewProfiles from "./InstanceOverviewProfiles";
-import InstanceOverviewUserProperties from "./InstanceOverviewUserProperties";
 import InstanceOverviewMetrics from "./InstanceOverviewMetrics";
 import InstancePreview from "./InstancePreview";
 import InstanceIps from "pages/instances/InstanceIps";
@@ -25,6 +30,8 @@ import { getIpAddresses } from "util/networks";
 import { getInstanceOSName, getInstanceType } from "util/instances";
 import { ImageLink } from "pages/instances/ImageLink";
 import ClusterMemberRichChip from "pages/cluster/ClusterMemberRichChip";
+import UserKeyListTable from "components/UserKeyListTable";
+import { getEffectiveUserKeys, toFullUserKey } from "util/userKeys";
 
 interface Props {
   instance: LxdInstance;
@@ -35,7 +42,9 @@ const InstanceOverview: FC<Props> = ({ instance }) => {
   const isClustered = useIsClustered();
 
   const onFailure = (title: string, e: unknown) => {
-    notify.failure(title, e);
+    if (notify.notification?.type !== NotificationSeverity.NEGATIVE) {
+      notify.failure(title, e);
+    }
   };
 
   const updateContentHeight = () => {
@@ -238,12 +247,16 @@ const InstanceOverview: FC<Props> = ({ instance }) => {
           <InstanceOverviewProfiles instance={instance} onFailure={onFailure} />
         </Col>
       </Row>
-      <Row className="user-properties">
+      <Row className="user-keys">
         <Col size={3}>
-          <h2 className="p-heading--5">User properties</h2>
+          <h2 className="p-heading--5">User keys</h2>
         </Col>
         <Col size={7}>
-          <InstanceOverviewUserProperties instance={instance} />
+          <UserKeyListTable
+            userKeys={getEffectiveUserKeys(instance).filter(
+              (item) => toFullUserKey(item.key) !== PLACEMENT_GROUP_KEY,
+            )}
+          />
         </Col>
       </Row>
     </div>

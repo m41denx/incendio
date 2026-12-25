@@ -4,13 +4,19 @@ import type { Page } from "@playwright/test";
 import { gotoURL } from "./navigate";
 import { dismissNotification } from "./notification";
 import { runCommand } from "./shell";
+import { getRemoteClusterVm } from "./cluster";
 
-export const skipIfNotSupported = (lxdVersion: LxdVersions) => {
+export const skipIfUnidirectionalClusterLinksNotSupported = (
+  lxdVersion: LxdVersions,
+) => {
   test.skip(
-    lxdVersion === "5.0-edge" || lxdVersion === "5.21-edge",
-    "Cluster tests not supported for lxd 5.0",
+    lxdVersion !== "latest-edge",
+    "Unidirectional cluster links are not available",
   );
 };
+
+export const DELETE_ALL_CLUSTER_LINKS_COMMAND =
+  "lxc cluster link list --format csv | cut -d, -f1 | xargs -r -n1 lxc cluster link delete";
 
 export const randomLinkName = (): string => {
   return `playwright-cluster-link-${randomNameSuffix()}`;
@@ -25,23 +31,29 @@ export const visitClusterLinks = async (page: Page) => {
   ).toBeVisible();
 };
 
-export const createClusterLink = async (
+export const createClusterLinkBidirectional = async (
   page: Page,
   link: string,
   token?: string,
 ) => {
-  await visitClusterLinks(page);
   await page.getByRole("button", { name: "Create cluster link" }).click();
   await expect(
-    page.getByRole("heading", { name: "Create cluster link" }),
+    page.getByRole("heading", { name: "Choose cluster link type" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Bidirectional" }).click();
+
+  if (token) {
+    await page.getByLabel("Token setup").selectOption("consume");
+    await page.getByPlaceholder("Enter token").fill(token);
+  } else {
+    await page.getByLabel("Token setup").selectOption("generate");
+  }
+
   await page.getByPlaceholder("Enter name").fill(link);
   const panel = page.getByLabel("Side panel");
-  if (token) {
-    await page.getByText("I have a token").click();
-    await page.getByPlaceholder("Enter token").fill(token);
-  }
-  panel.getByRole("rowheader").filter({ hasText: "admins" }).click();
+
+  await panel.getByRole("rowheader").filter({ hasText: "admins" }).click();
+
   await panel.getByRole("button", { name: "Create link" }).click();
 
   await expect(page.getByText(`Cluster link ${link} created`)).toBeVisible();
@@ -52,6 +64,26 @@ export const createClusterLink = async (
   } else {
     await dismissNotification(page, `Cluster link ${link} created.`);
   }
+};
+
+export const createClusterLinkUnidirectional = async (
+  page: Page,
+  link: string,
+  token: string,
+) => {
+  await page.getByRole("button", { name: "Create cluster link" }).click();
+
+  await expect(
+    page.getByRole("heading", { name: "Choose cluster link type" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Unidirectional" }).click();
+
+  await page.getByPlaceholder("Enter token").fill(token);
+  await page.getByPlaceholder("Enter name").fill(link);
+  const panel = page.getByLabel("Side panel");
+  await panel.getByRole("button", { name: "Create link" }).click();
+
+  await dismissNotification(page, `Cluster link ${link} created.`);
 };
 
 export const editClusterLink = async (page: Page, link: string) => {
@@ -79,10 +111,10 @@ export const deleteClusterLink = async (page: Page, link: string) => {
 };
 
 export const createClusterLinkOnRemoteCluster = (link: string) => {
-  const targetVM = getRemoteClusterVm();
+  const remoteVm = getRemoteClusterVm();
   const generateTokenCommand = `lxc cluster link create ${link} --auth-group admins`;
   const output = runCommand(
-    `lxc exec ${targetVM} -- sh -c '${generateTokenCommand}'`,
+    `lxc exec ${remoteVm} -- sh -c '${generateTokenCommand}'`,
   )
     .toString()
     .trim();
@@ -92,14 +124,26 @@ export const createClusterLinkOnRemoteCluster = (link: string) => {
 };
 
 export const deleteClusterLinkOnRemoteCluster = (link: string) => {
-  const targetVM = getRemoteClusterVm();
-  runCommand(`lxc exec ${targetVM} -- sh -c 'lxc cluster link delete ${link}'`);
+  const remoteVm = getRemoteClusterVm();
+  runCommand(`lxc exec ${remoteVm} -- sh -c 'lxc cluster link delete ${link}'`);
 };
 
-const getRemoteClusterVm = () => {
-  const targetVM = process.env.LXD_UI_CLUSTER_LINK_TARGET_VM;
-  if (!targetVM) {
-    throw new Error("Missing required env var: LXD_UI_CLUSTER_LINK_TARGET_VM");
-  }
-  return targetVM;
+export const createIdentityOnRemoteCluster = (link: string) => {
+  const remoteVm = getRemoteClusterVm();
+  const generateIdentityCmd = `lxc auth identity create cluster-link/${link} --group admins`;
+  const output = runCommand(
+    `lxc exec ${remoteVm} -- sh -c '${generateIdentityCmd}'`,
+  )
+    .toString()
+    .trim();
+
+  // Extract token from the output (it's on the last line)
+  return output.split("\n").pop() || "";
+};
+
+export const deleteIdentityOnRemoteCluster = (link: string) => {
+  const remoteVm = getRemoteClusterVm();
+  runCommand(
+    `lxc exec ${remoteVm} -- sh -c 'lxc auth identity delete cluster-link/${link}'`,
+  );
 };

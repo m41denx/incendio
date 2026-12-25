@@ -1,6 +1,6 @@
 import { type FC } from "react";
 import { Spinner } from "@canonical/react-components";
-import { type TooltipRow } from "components/RichTooltipRow";
+import type { TooltipRow } from "components/RichTooltipRow";
 import { RichTooltipTable } from "components/RichTooltipTable";
 import { Link } from "react-router-dom";
 import ItemName from "components/ItemName";
@@ -9,12 +9,9 @@ import { ROOT_PATH } from "util/rootPath";
 import { useReplicator } from "context/useReplicators";
 import ClusterLinkStatus from "./ClusterLinkStatus";
 import { useClusterLink } from "context/useClusterLinks";
-import { useIsClustered } from "context/useIsClustered";
 import ReplicatorRunTime from "./ReplicatorRunTime";
 import ReplicatorStatus from "./ReplicatorStatus";
-import ReplicatorSnapshotDescription from "./ReplicatorSnapshotDescription";
 import ResourceLink from "components/ResourceLink";
-import { getClusterLinkListUrl } from "util/clusterLink";
 
 interface Props {
   replicatorName: string;
@@ -26,7 +23,6 @@ const ReplicatorRichTooltip: FC<Props> = ({ replicatorName, project }) => {
     replicatorName,
     project,
   );
-  const isClustered = useIsClustered();
 
   const isEnabled = !!replicator && !!replicator.config?.cluster;
   const { data: link } = useClusterLink(
@@ -85,7 +81,7 @@ const ReplicatorRichTooltip: FC<Props> = ({ replicatorName, project }) => {
         <ResourceLink
           type="cluster-link"
           value={replicator.config.cluster}
-          to={getClusterLinkListUrl(isClustered)}
+          to={`${ROOT_PATH}/ui/cluster/links`}
         />
       ) : (
         "-"
@@ -96,14 +92,6 @@ const ReplicatorRichTooltip: FC<Props> = ({ replicatorName, project }) => {
       title: "Cluster status",
       value: link ? <ClusterLinkStatus link={link} /> : "-",
       className: "status-row",
-    },
-    {
-      title: "Snapshots",
-      value: replicator ? (
-        <ReplicatorSnapshotDescription replicator={replicator} />
-      ) : (
-        "-"
-      ),
     },
     {
       title: "Schedule",

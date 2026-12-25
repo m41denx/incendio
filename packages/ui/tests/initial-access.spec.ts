@@ -1,4 +1,4 @@
-import { test, expect, type LxdVersions } from "./fixtures/lxd-test";
+import { test, expect } from "./fixtures/lxd-test";
 import {
   removeCertificateTrust,
   restoreCertificateTrust,
@@ -6,37 +6,19 @@ import {
 } from "./helpers/auth";
 import { randomIdentityName } from "./helpers/permission-identities";
 
-const skipIfNotSupported = (lxdVersion: LxdVersions) => {
-  test.skip(
-    lxdVersion === "5.0-edge" || lxdVersion === "5.21-edge",
-    "Initial access link is not available for LXD prior to 6.7",
-  );
-};
-
 test.describe("Initial access with bearer token", () => {
-  test.beforeAll(({ lxdVersion }) => {
-    if (lxdVersion === "5.0-edge" || lxdVersion === "5.21-edge") {
-      return;
-    }
-
+  test.beforeAll(() => {
     removeCertificateTrust();
   });
 
-  test.afterAll(({ lxdVersion }) => {
-    if (lxdVersion === "5.0-edge" || lxdVersion === "5.21-edge") {
-      return;
-    }
-
+  test.afterAll(() => {
     restoreCertificateTrust();
   });
 
   test("Should authenticate with bearer token and setup TLS", async ({
     page,
     baseURL,
-    lxdVersion,
   }) => {
-    skipIfNotSupported(lxdVersion);
-
     if (!baseURL) {
       test.fail(true, "Missing baseUrl from configuration");
       return;
@@ -44,7 +26,7 @@ test.describe("Initial access with bearer token", () => {
 
     await visitInitialAccessLink(page, baseURL);
 
-    await expect(page).toHaveURL(/\/ui\/project\/.*\/instances/);
+    await expect(page).toHaveURL(/\/ui\/project\/.*\/overview/);
     await expect(page.getByText("Initial access expires in")).toBeVisible();
     await page.getByRole("link", { name: "Set up permanent access" }).click();
     await page.getByRole("link", { name: "Set up TLS login" }).click();
@@ -103,7 +85,7 @@ test.describe("Initial access with bearer token", () => {
 
     await page.getByRole("button", { name: "Create identity" }).click();
 
-    await expect(page).toHaveURL(/\/ui\/project\/.*\/instances/);
+    await expect(page).toHaveURL(/\/ui\/project\/.*\/overview/);
     await expect(
       page.getByRole("link", { name: "Set up permanent access" }),
     ).not.toBeVisible();

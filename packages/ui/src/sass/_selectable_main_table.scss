@@ -11,6 +11,10 @@
     .p-checkbox__label {
       display: contents;
     }
+
+    &:has(input:disabled) {
+      opacity: 0.33;
+    }
   }
 
   &.no-menu {
@@ -43,6 +47,10 @@
   label {
     padding-top: 0.2rem !important;
   }
+}
+
+tbody .select label {
+  margin-bottom: 0;
 }
 
 .disabled-row {

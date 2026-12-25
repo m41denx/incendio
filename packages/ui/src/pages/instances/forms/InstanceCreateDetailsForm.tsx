@@ -4,6 +4,7 @@ import {
   Col,
   Icon,
   Input,
+  Label,
   Row,
   Select,
 } from "@canonical/react-components";
@@ -23,6 +24,7 @@ import { useSupportedFeatures } from "context/useSupportedFeatures";
 import UploadInstanceFileBtn from "../actions/UploadInstanceFileBtn";
 import UseOCIBtn from "../actions/UseOCIBtn";
 import SshKeyForm from "components/forms/SshKeyForm";
+import UserKeysForm from "components/forms/UserKeysForm";
 
 interface Props {
   formik: FormikProps<CreateInstanceFormValues>;
@@ -37,7 +39,6 @@ const InstanceCreateDetailsForm: FC<Props> = ({
 }) => {
   const createExtension = useCreateInstanceExtension();
   const { hasCustomVolumeIso } = useSupportedFeatures();
-
   const figureBaseImageName = () => {
     const image = formik.values.image;
 
@@ -87,7 +88,9 @@ const InstanceCreateDetailsForm: FC<Props> = ({
       </Row>
       <Row>
         <Col size={12}>
-          <p className="p-form__label">Base Image*</p>
+          <Label forId="select-image" required>
+            Base Image
+          </Label>
           <div className="p-form__control u-clearfix base-image">
             {formik.values.image ? (
               <>
@@ -153,6 +156,14 @@ const InstanceCreateDetailsForm: FC<Props> = ({
         disabledReason={
           !formik.values.image
             ? "Please select an image before adding SSH Keys"
+            : ""
+        }
+      />
+      <UserKeysForm
+        formik={formik}
+        disabledReason={
+          !formik.values.image
+            ? "Please select an image before adding user keys"
             : ""
         }
       />

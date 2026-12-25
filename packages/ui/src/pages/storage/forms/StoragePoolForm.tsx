@@ -48,12 +48,12 @@ import StoragePoolFormTrueNAS from "./StoragePoolFormTrueNAS";
 import StoragePoolFormBtrfs from "./StoragePoolFormBtrfs";
 import StoragePoolFormDir from "./StoragePoolFormDir";
 import { useSettings } from "context/useSettings";
+import { useSupportedFeatures } from "context/useSupportedFeatures";
 import { ensureEditMode } from "util/editMode";
 import StoragePoolFormCephFS from "pages/storage/forms/StoragePoolFormCephFS";
 import StoragePoolFormCephObject from "./StoragePoolFormCephObject";
 import { objectToYaml } from "util/yaml";
 import type { StoragePoolFormValues } from "types/forms/storagePool";
-import { useSupportedFeatures } from "context/useSupportedFeatures";
 
 interface Props {
   formik: FormikProps<StoragePoolFormValues>;
@@ -64,7 +64,7 @@ interface Props {
 
 export const toStoragePool = (
   values: StoragePoolFormValues,
-  hasRemoteDropSource: boolean,
+  hasRemoteDropSource = false,
 ): LxdStoragePool => {
   const isZFSDriver = values.driver === zfsDriver;
   const isCephObjectDriver = values.driver === cephObject;
@@ -189,6 +189,7 @@ export const toStoragePool = (
   };
 
   const excludeMainKeys = new Set([
+    "access_entitlements",
     "used_by",
     "etag",
     "status",
@@ -219,8 +220,8 @@ export const toStoragePool = (
     driver: values.driver,
     config: {
       ...missingConfigFields,
-      ...getConfig(),
       source: values.source,
+      ...getConfig(),
     },
   };
 };

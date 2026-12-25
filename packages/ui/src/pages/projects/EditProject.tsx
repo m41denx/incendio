@@ -23,12 +23,12 @@ import { useAuth } from "context/auth";
 import FormFooterLayout from "components/forms/FormFooterLayout";
 import { useNavigate, useParams } from "react-router-dom";
 import { slugify } from "util/slugify";
-import { useSupportedFeatures } from "context/useSupportedFeatures";
 import FormSubmitBtn from "components/forms/FormSubmitBtn";
 import { useProfile } from "context/useProfiles";
 import { useProjectEntitlements } from "util/entitlements/projects";
 import { ROOT_PATH } from "util/rootPath";
 import ProjectRichChip from "pages/projects/ProjectRichChip";
+import { validateImageRestriction } from "pages/projects/forms/ImageRestrictionForm";
 
 interface Props {
   project: LxdProject;
@@ -41,8 +41,6 @@ const EditProject: FC<Props> = ({ project }) => {
   const toastNotify = useToastNotification();
   const queryClient = useQueryClient();
   const { section } = useParams<{ section?: string }>();
-  const { hasProjectsNetworksZones, hasStorageBuckets } =
-    useSupportedFeatures();
   const { canEditProject } = useProjectEntitlements();
 
   const { data: profile } = useProfile("default", project.name);
@@ -66,16 +64,9 @@ const EditProject: FC<Props> = ({ project }) => {
   const formik: FormikProps<ProjectFormValues> = useFormik({
     initialValues: initialValues,
     validationSchema: ProjectSchema,
+    validate: validateImageRestriction,
     enableReinitialize: true,
     onSubmit: (values) => {
-      if (!hasProjectsNetworksZones) {
-        values.features_networks_zones = undefined;
-      }
-
-      if (!hasStorageBuckets) {
-        values.features_storage_buckets = undefined;
-      }
-
       const projectPayload = getProjectPayload(project, values) as LxdProject;
 
       projectPayload.etag = project.etag;

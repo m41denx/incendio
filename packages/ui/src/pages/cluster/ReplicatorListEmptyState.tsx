@@ -3,14 +3,13 @@ import { Link } from "react-router-dom";
 import { EmptyState, Icon } from "@canonical/react-components";
 import { CreateReplicatorButton } from "pages/cluster/actions/CreateReplicatorBtn";
 import CreateClusterLinkBtn from "pages/cluster/actions/CreateClusterLinkBtn";
-import { getClusterLinkListUrl } from "util/clusterLink";
+import { ROOT_PATH } from "util/rootPath";
+import { DOC_BASE_PATH } from "context/DOC_BASE_PATH";
 
 interface Props {
   isProjectConfiguration: boolean;
   projectConfigurationInfoNotification: React.ReactNode;
   hasClusterLinks: boolean;
-  isClustered: boolean;
-  docBaseLink: string;
   project?: string;
   cluster?: string;
 }
@@ -19,8 +18,6 @@ const ReplicatorListEmptyState: FC<Props> = ({
   isProjectConfiguration,
   projectConfigurationInfoNotification,
   hasClusterLinks,
-  isClustered,
-  docBaseLink,
   project,
   cluster,
 }) => {
@@ -37,12 +34,12 @@ const ReplicatorListEmptyState: FC<Props> = ({
           {!hasClusterLinks && (
             <p>
               To create a replicator, first create a{" "}
-              <Link to={getClusterLinkListUrl(isClustered)}>cluster link</Link>.
+              <Link to={`${ROOT_PATH}/ui/cluster/links`}>cluster link</Link>.
             </p>
           )}
           <p>
             <a
-              href={`${docBaseLink}/explanation/replicators/`}
+              href={`${DOC_BASE_PATH}/explanation/replicators/`}
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -65,7 +62,7 @@ const ReplicatorListEmptyState: FC<Props> = ({
 
   return (
     <EmptyState
-      className="empty-state empty-state__full-width"
+      className="empty-state"
       image={<Icon name="change-version" className="empty-state-icon" />}
       title="No replicators found"
     >
@@ -77,12 +74,12 @@ const ReplicatorListEmptyState: FC<Props> = ({
       {!hasClusterLinks && (
         <p>
           To create a replicator, first create a{" "}
-          <Link to={getClusterLinkListUrl(isClustered)}>cluster link</Link>.
+          <Link to={`${ROOT_PATH}/ui/cluster/links`}>cluster link</Link>.
         </p>
       )}
       <p>
         <a
-          href={`${docBaseLink}/explanation/replicators/`}
+          href={`${DOC_BASE_PATH}/explanation/replicators/`}
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -91,7 +88,6 @@ const ReplicatorListEmptyState: FC<Props> = ({
         </a>
       </p>
       <CreateReplicatorButton
-        className="u-no-margin--bottom"
         hasClusterLinks={hasClusterLinks}
         appearance="positive"
       />

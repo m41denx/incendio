@@ -3,7 +3,6 @@ import {
   ConfirmationButton,
   Icon,
   Notification,
-  useNotify,
   useToastNotification,
 } from "@canonical/react-components";
 import { useQueryClient } from "@tanstack/react-query";
@@ -42,7 +41,6 @@ const RunReplicatorBtn: FC<Props> = ({
 }) => {
   const queryClient = useQueryClient();
   const eventQueue = useEventQueue();
-  const notify = useNotify();
   const toastNotify = useToastNotification();
   const replicatorLoading = useReplicatorLoading();
   const [isLoading, setLoading] = useState(false);
@@ -103,7 +101,7 @@ const RunReplicatorBtn: FC<Props> = ({
     setLoading(false);
     replicatorLoading.setFinish(replicator);
     invalidateCache();
-    notify.failure(`Running replicator ${replicator.name} failed`, e);
+    toastNotify.failure(`Running replicator ${replicator.name} failed`, e);
   };
 
   const onOperationSuccess = () => {
@@ -128,7 +126,7 @@ const RunReplicatorBtn: FC<Props> = ({
     replicatorLoading.setLastRunError(replicator, msg);
     invalidateCache();
     toastNotify.failure(
-      `Replicator${replicator.name} failed while running`,
+      `Replicator ${replicator.name} failed while running`,
       new Error(msg),
     );
   };
@@ -236,7 +234,8 @@ const RunReplicatorBtn: FC<Props> = ({
                 title="All local data will be overwritten by the remote version"
               >
                 <p>
-                  {numberOfInstances} instances in local project{" "}
+                  {numberOfInstances} {pluralize("instance", numberOfInstances)}{" "}
+                  in local project{" "}
                   <ProjectRichChip projectName={replicator.project} /> will be
                   permanently replaced by the version fetched from the remote
                   cluster. This cannot be undone.

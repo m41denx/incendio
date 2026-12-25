@@ -17,10 +17,10 @@ import { getIdentityIdsForGroup } from "util/permissionIdentities";
 import usePanelParams, { panels } from "util/usePanelParams";
 import PageHeader from "components/PageHeader";
 import NotificationRow from "components/NotificationRow";
-import HelpLink from "components/HelpLink";
+import PermissionGroupExplanationTooltip from "pages/permissions/PermissionGroupExplanationTooltip";
 import GroupActions from "./actions/GroupActions";
-import CreateGroupPanel from "./panels/CreateGroupPanel";
-import EditGroupPanel from "./panels/EditGroupPanel";
+import CreateAuthGroupPanel from "./panels/CreateAuthGroupPanel";
+import EditAuthGroupPanel from "./panels/EditAuthGroupPanel";
 import PermissionGroupsFilter from "./PermissionGroupsFilter";
 import EditGroupIdentitiesBtn from "./actions/EditGroupIdentitiesBtn";
 import EditGroupIdentitiesPanel from "./panels/EditGroupIdentitiesPanel";
@@ -29,6 +29,7 @@ import { useAuthGroups } from "context/useAuthGroups";
 import { useServerEntitlements } from "util/entitlements/server";
 import { useIsScreenBelow } from "context/useIsScreenBelow";
 import DocLink from "components/DocLink";
+import GroupAdditionalIdpIdentities from "pages/permissions/GroupAdditionalIdpIdentities";
 
 const PermissionGroups: FC = () => {
   const notify = useNotify();
@@ -75,7 +76,11 @@ const PermissionGroups: FC = () => {
       sortKey: "permissions",
       className: "u-align--right permissions",
     },
-    { "aria-label": "Actions", className: "u-align--right actions" },
+    {
+      "aria-label": "Actions",
+      className: "u-align--right actions",
+      heading: "Actions",
+    },
   ];
 
   const filteredGroups = groups.filter(
@@ -114,15 +119,18 @@ const PermissionGroups: FC = () => {
         },
         {
           content: (
-            <Button
-              appearance="link"
-              dense
-              onClick={() => {
-                panelParams.openEditGroup(group.name, "identity");
-              }}
-            >
-              {allIdentityIds.length}
-            </Button>
+            <>
+              <Button
+                appearance="link"
+                dense
+                onClick={() => {
+                  panelParams.openEditGroup(group.name, "identity");
+                }}
+              >
+                {allIdentityIds.length}
+              </Button>
+              <GroupAdditionalIdpIdentities group={group} />
+            </>
           ),
           role: "cell",
           className: "u-align--right identities",
@@ -208,6 +216,7 @@ const PermissionGroups: FC = () => {
           headers={headers}
           rows={sortedRows}
           sortable
+          responsive
           emptyStateMsg="No groups found matching this search"
           onUpdateSort={updateSort}
           itemName="group"
@@ -227,7 +236,7 @@ const PermissionGroups: FC = () => {
       title="No groups"
     >
       <p>
-        Groups are an easy way to manage the structured assignment of
+        Auth groups are an easy way to manage the structured assignment of
         permissions
       </p>
       <p>
@@ -262,12 +271,9 @@ const PermissionGroups: FC = () => {
           <PageHeader>
             <PageHeader.Left>
               <PageHeader.Title>
-                <HelpLink
-                  docPath="/explanation/authorization"
-                  title="Learn more about permissions"
-                >
+                <PermissionGroupExplanationTooltip>
                   Auth groups
-                </HelpLink>
+                </PermissionGroupExplanationTooltip>
               </PageHeader.Title>
               {!selectedGroupNames.length && hasGroups && (
                 <PageHeader.Search>
@@ -280,7 +286,7 @@ const PermissionGroups: FC = () => {
                 </PageHeader.Search>
               )}
               {selectedGroupNames.length > 0 && !panelParams.panel && (
-                <>
+                <div>
                   <EditGroupIdentitiesBtn
                     groups={selectedGroups}
                     className="u-no-margin--bottom"
@@ -292,7 +298,7 @@ const PermissionGroups: FC = () => {
                       setSelectedGroupNames([]);
                     }}
                   />
-                </>
+                </div>
               )}
             </PageHeader.Left>
             {hasGroups && (
@@ -325,10 +331,10 @@ const PermissionGroups: FC = () => {
         <Row className="permission-groups">{content}</Row>
       </CustomLayout>
 
-      {panelParams.panel === panels.createGroup && <CreateGroupPanel />}
+      {panelParams.panel === panels.createGroup && <CreateAuthGroupPanel />}
 
       {panelParams.panel === panels.editGroup && panelGroup && (
-        <EditGroupPanel
+        <EditAuthGroupPanel
           group={panelGroup}
           onClose={() => {
             setSelectedGroupNames([]);

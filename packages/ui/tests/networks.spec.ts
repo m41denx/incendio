@@ -189,11 +189,7 @@ test.describe("physical type", () => {
 });
 
 test.describe("OVN type", () => {
-  test.beforeAll(async ({ browser, lxdVersion }) => {
-    if (lxdVersion === "5.0-edge") {
-      return;
-    }
-
+  test.beforeAll(async ({ browser }) => {
     const page = await browser.newPage();
 
     await visitServerSettings(page);
@@ -212,11 +208,7 @@ test.describe("OVN type", () => {
     await page.close();
   });
 
-  test.afterAll(async ({ browser, lxdVersion }) => {
-    if (lxdVersion === "5.0-edge") {
-      return;
-    }
-
+  test.afterAll(async ({ browser }) => {
     const page = await browser.newPage();
 
     await visitServerSettings(page);
@@ -230,12 +222,7 @@ test.describe("OVN type", () => {
     await page.close();
   });
 
-  test.beforeEach(async ({ page, lxdVersion }) => {
-    test.skip(
-      lxdVersion === "5.0-edge",
-      "OVN can not be configured in lxd v5.0/edge",
-    );
-
+  test.beforeEach(async ({ page }) => {
     await gotoURL(page, "/ui/");
     await page.getByRole("button", { name: "Networking" }).click();
     await page.getByRole("link", { name: "Networks", exact: true }).click();

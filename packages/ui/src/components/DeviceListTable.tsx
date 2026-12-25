@@ -81,6 +81,7 @@ const DeviceListTable: FC<Props> = ({
 
     return {
       key: devicename,
+      className: "u-row",
       columns: [
         {
           content: (

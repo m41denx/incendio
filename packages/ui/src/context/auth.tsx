@@ -3,9 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "util/queryKeys";
 import { fetchCertificates } from "api/certificates";
 import { fetchProjects } from "api/projects";
+import { fetchCurrentIdentity } from "api/auth-identities";
 import { useSupportedFeatures } from "./useSupportedFeatures";
 import { getLoginProject } from "util/loginProject";
 import { AUTH_METHOD, type LXDAuthMethod } from "util/authentication";
+import type { LxdIdentity } from "types/permissions";
 
 interface ContextProps {
   isAuthenticated: boolean;
@@ -18,6 +20,8 @@ interface ContextProps {
   serverEntitlements: string[];
   authMethod: LXDAuthMethod | null;
   authExpiresAt: string | null;
+  effectiveGroups: string[] | null;
+  currentIdentity: LxdIdentity | null;
 }
 
 const initialState: ContextProps = {
@@ -31,6 +35,8 @@ const initialState: ContextProps = {
   serverEntitlements: [],
   authMethod: null,
   authExpiresAt: null,
+  effectiveGroups: null,
+  currentIdentity: null,
 };
 
 export const AuthContext = createContext<ContextProps>(initialState);
@@ -40,17 +46,47 @@ interface ProviderProps {
 }
 
 export const AuthProvider: FC<ProviderProps> = ({ children }) => {
-  const { hasReplicators, isSettingsLoading, settings, settingsError } =
-    useSupportedFeatures();
+  const {
+    hasAccessManagement,
+    hasAccessManagementTLS,
+    hasReplicators,
+    isSettingsLoading,
+    settings,
+    settingsError,
+  } = useSupportedFeatures();
 
   const authMethod = settings?.auth_user_method ?? null;
+
+  const {
+    data: currentIdentity,
+    isLoading: isIdentityLoading,
+    error: identityError,
+  } = useQuery({
+    queryKey: [queryKeys.currentIdentity],
+    queryFn: fetchCurrentIdentity,
+    retry: false,
+    enabled:
+      !isSettingsLoading &&
+      !!settings &&
+      settings.auth !== "untrusted" &&
+      authMethod !== AUTH_METHOD.UNIX &&
+      !settingsError &&
+      hasAccessManagement &&
+      hasAccessManagementTLS,
+  });
 
   const isFineGrained = () => {
     if (isSettingsLoading) {
       return null;
     }
-
-    return false;
+    if (
+      authMethod === AUTH_METHOD.UNIX ||
+      !hasAccessManagement ||
+      !hasAccessManagementTLS
+    ) {
+      return false;
+    }
+    return currentIdentity?.fine_grained ?? null;
   };
 
   const { data: projects = [], isLoading: isProjectsLoading } = useQuery({
@@ -74,21 +110,30 @@ export const AuthProvider: FC<ProviderProps> = ({ children }) => {
   );
   // Fine grained permissions are disabled on Incus, so restriction is
   // determined solely by the TLS certificate / default project.
-  const isRestricted = certificate?.restricted ?? defaultProject !== "default";
+  const isRestricted =
+    isFineGrained() !== true &&
+    (certificate?.restricted ?? defaultProject !== "default");
+
+  const serverEntitlements = (currentIdentity?.effective_permissions || [])
+    .filter((permission) => permission.entity_type === "server")
+    .map((permission) => permission.entitlement);
 
   return (
     <AuthContext.Provider
       value={{
         isAuthenticated: (settings && settings.auth !== "untrusted") ?? false,
-        isAuthLoading: isSettingsLoading || isProjectsLoading,
-        authError: settingsError ?? null,
+        isAuthLoading:
+          isSettingsLoading || isIdentityLoading || isProjectsLoading,
+        authError: settingsError ?? identityError ?? null,
         isRestricted,
         defaultProject,
         hasNoProjects: projects.length === 0 && !isProjectsLoading,
-        serverEntitlements: [],
-        authExpiresAt: null,
+        serverEntitlements,
         isFineGrained: isFineGrained(),
         authMethod,
+        authExpiresAt: currentIdentity?.expires_at ?? null,
+        effectiveGroups: currentIdentity?.effective_groups ?? null,
+        currentIdentity: currentIdentity ?? null,
       }}
     >
       {children}

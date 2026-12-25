@@ -30,6 +30,7 @@ import { useSettings } from "context/useSettings";
 import { objectToYaml, yamlToObject } from "util/yaml";
 import { isClusteredServer, supportsOvnNetwork } from "util/settings";
 import BaseLayout from "components/BaseLayout";
+import NetworkExplanationTooltip from "pages/networks/NetworkExplanationTooltip";
 import {
   GENERAL,
   YAML_CONFIGURATION,
@@ -38,7 +39,6 @@ import { slugify } from "util/slugify";
 import FormFooterLayout from "components/forms/FormFooterLayout";
 import YamlSwitch from "components/forms/YamlSwitch";
 import { bridgeType, ovnType } from "util/networks";
-import { scrollToElement } from "util/scroll";
 import { useClusterMembers } from "context/useClusterMembers";
 import { useAuth } from "context/auth";
 import { useEventQueue } from "context/eventQueue";
@@ -200,12 +200,18 @@ const CreateNetwork: FC = () => {
   const updateSection = (newSection: string, source: "scroll" | "click") => {
     setSection(slugify(newSection));
     if (source === "click") {
-      scrollToElement(slugify(newSection));
+      const baseUrl = `${ROOT_PATH}/ui/project/${encodeURIComponent(project)}/networks/create`;
+      window.location.href = `${baseUrl}#${slugify(newSection)}`;
     }
   };
 
   return (
-    <BaseLayout title="Create a network" contentClassName="create-network">
+    <BaseLayout
+      title={
+        <NetworkExplanationTooltip>Create a network</NetworkExplanationTooltip>
+      }
+      contentClassName="create-network"
+    >
       <Row>
         <NotificationRow />
         <NetworkForm

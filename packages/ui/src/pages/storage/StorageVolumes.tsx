@@ -43,7 +43,7 @@ import StorageVolumeNameLink from "./StorageVolumeNameLink";
 import CustomStorageVolumeActions from "./actions/CustomStorageVolumeActions";
 import useSortTableData from "util/useSortTableData";
 import PageHeader from "components/PageHeader";
-import HelpLink from "components/HelpLink";
+import StorageVolumeExplanationTooltip from "pages/storage/StorageVolumeExplanationTooltip";
 import NotificationRow from "components/NotificationRow";
 import { useLoadVolumes } from "context/useVolumes";
 import { useIsClustered } from "context/useIsClustered";
@@ -130,15 +130,7 @@ const StorageVolumes: FC = () => {
         ]
       : []),
     {
-      content: isSmallScreen ? (
-        <>
-          {TYPE_COL}
-          <br />
-          <div className="header-second-row">{CONTENT_TYPE_COL}</div>
-        </>
-      ) : (
-        TYPE_COL
-      ),
+      content: TYPE_COL,
       sortKey: isSmallScreen ? "contentType" : "type",
       style: {
         width: COLUMN_WIDTHS[isSmallScreen ? CONTENT_TYPE_COL : TYPE_COL],
@@ -172,7 +164,11 @@ const StorageVolumes: FC = () => {
       return false;
     }
 
-    if (!filters.queries.every((q) => item.name.toLowerCase().includes(q))) {
+    if (
+      !filters.queries.every((q) =>
+        item.name.toLowerCase().includes(q.toLowerCase()),
+      )
+    ) {
       return false;
     }
     if (filters.pools.length > 0 && !filters.pools.includes(item.pool)) {
@@ -435,12 +431,9 @@ const StorageVolumes: FC = () => {
         <PageHeader>
           <PageHeader.Left>
             <PageHeader.Title>
-              <HelpLink
-                docPath="/explanation/storage/#storage-volumes"
-                title="Learn more about storage volumes"
-              >
+              <StorageVolumeExplanationTooltip>
                 Volumes
-              </HelpLink>
+              </StorageVolumeExplanationTooltip>
             </PageHeader.Title>
             {!selectedNames.length && hasVolumes && (
               <PageHeader.Search>

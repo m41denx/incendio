@@ -21,6 +21,8 @@ import ResourceLink from "components/ResourceLink";
 import { useAuthGroups } from "context/useAuthGroups";
 import NameWithGroupForm from "../forms/NameWithGroupForm";
 import { ROOT_PATH } from "util/rootPath";
+import { useEscCallback } from "context/useEscCallback";
+import PermissionIdpGroupExplanationTooltip from "pages/permissions/PermissionIdpGroupExplanationTooltip";
 
 interface GroupEditHistory {
   groupsAdded: Set<string>;
@@ -63,6 +65,8 @@ const CreateIdpGroupPanel: FC = () => {
     notify.clear();
   };
 
+  useEscCallback(closePanel);
+
   const saveIdpGroup = (values: IdpGroupFormValues) => {
     const newGroup = {
       name: values.name,
@@ -85,6 +89,9 @@ const CreateIdpGroupPanel: FC = () => {
         );
         queryClient.invalidateQueries({
           queryKey: [queryKeys.idpGroups],
+        });
+        queryClient.invalidateQueries({
+          queryKey: [queryKeys.currentIdentity],
         });
         closePanel();
       })
@@ -113,7 +120,11 @@ const CreateIdpGroupPanel: FC = () => {
   return (
     <SidePanel loading={isLoading} hasError={!groups}>
       <SidePanel.Header>
-        <SidePanel.HeaderTitle>Create IDP group</SidePanel.HeaderTitle>
+        <SidePanel.HeaderTitle>
+          <PermissionIdpGroupExplanationTooltip>
+            Create IDP group
+          </PermissionIdpGroupExplanationTooltip>
+        </SidePanel.HeaderTitle>
       </SidePanel.Header>
       <NotificationRow className="u-no-padding" />
       <NameWithGroupForm formik={formik} />

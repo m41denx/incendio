@@ -31,6 +31,8 @@ import PlacementGroupForm, {
 } from "pages/placement-groups/PlacementGroupForm";
 import ResourceLink from "components/ResourceLink";
 import { ROOT_PATH } from "util/rootPath";
+import { useEscCallback } from "context/useEscCallback";
+import PlacementGroupExplanationTooltip from "pages/placement-groups/PlacementGroupExplanationTooltip";
 
 const CreatePlacementGroupPanel: FC = () => {
   const panelParams = usePanelParams();
@@ -44,6 +46,8 @@ const CreatePlacementGroupPanel: FC = () => {
     panelParams.clear();
     notify.clear();
   };
+
+  useEscCallback(closePanel);
 
   const schema = Yup.object().shape({
     name: Yup.string()
@@ -128,7 +132,11 @@ const CreatePlacementGroupPanel: FC = () => {
     <>
       <SidePanel>
         <SidePanel.Header>
-          <SidePanel.HeaderTitle>Create placement group</SidePanel.HeaderTitle>
+          <SidePanel.HeaderTitle>
+            <PlacementGroupExplanationTooltip>
+              Create placement group
+            </PlacementGroupExplanationTooltip>
+          </SidePanel.HeaderTitle>
         </SidePanel.Header>
         <NotificationRow className="u-no-padding" />
         <SidePanel.Content className="u-no-padding">

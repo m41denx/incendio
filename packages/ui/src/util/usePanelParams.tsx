@@ -29,9 +29,9 @@ export interface PanelHelper {
   openCreateIdpGroup: () => void;
   openCreateStorageBucket: (project: string) => void;
   openCreateStorageBucketKey: (project: string) => void;
-  openCreateTLSIdentity: () => void;
+  openCreateIdentity: () => void;
   openEditClusterGroup: (group: string) => void;
-  openEditClusterLink: (link: string) => void;
+  openEditClusterLink: (clusterLink: string) => void;
   openEditGroup: (group: string, subForm?: GroupSubForm) => void;
   openEditIdpGroup: (group: string) => void;
   openCreatePlacementGroup: () => void;
@@ -40,6 +40,7 @@ export interface PanelHelper {
   openEditStorageBucket: (bucket: string, pool: string, target: string) => void;
   openEditStorageBucketKey: (key: string) => void;
   openGroupIdentities: (group?: string) => void;
+  openEditIdentity: (identityId: string) => void;
   openIdentityGroups: (identity?: string) => void;
   openInstanceSummary: (instance: string, project: string) => void;
   openProfileSummary: (profile: string, project: string) => void;
@@ -62,7 +63,7 @@ export const panels = {
   createIdpGroup: "create-idp-groups",
   editIdpGroup: "edit-idp-groups",
   createLoadBalancerPool: "create-load-balancer-pool",
-  createTLSIdentity: "create-tls-identity",
+  createIdentity: "create-identity",
   createPlacementGroup: "create-placement-group",
   editPlacementGroup: "edit-placement-group",
   createStorageBucket: "create-bucket",
@@ -80,6 +81,7 @@ export const panels = {
   editStorageBucketKey: "edit-bucket-key",
   groupIdentities: "group-identities",
   identityGroups: "identity-groups",
+  editIdentity: "edit-identity",
   instanceSummary: "instance-summary",
   profileSummary: "profile-summary",
   createImageRegistry: "create-image-registry",
@@ -193,16 +195,16 @@ const usePanelParams = (): PanelHelper => {
       setPanelParams(panels.createStorageBucketKey);
     },
 
-    openCreateTLSIdentity: () => {
-      setPanelParams(panels.createTLSIdentity);
+    openCreateIdentity: () => {
+      setPanelParams(panels.createIdentity);
     },
 
     openEditClusterGroup: (group) => {
       setPanelParams(panels.editClusterGroups, { group });
     },
 
-    openEditClusterLink: (identity) => {
-      setPanelParams(panels.editClusterLink, { identity });
+    openEditClusterLink: (clusterLink) => {
+      setPanelParams(panels.editClusterLink, { "cluster-link": clusterLink });
     },
 
     openEditGroup: (group, subForm) => {
@@ -290,6 +292,12 @@ const usePanelParams = (): PanelHelper => {
       const newParams = new URLSearchParams(params);
       newParams.append("identity", identity || "");
       setPanelParams(panels.identityGroups, Object.fromEntries(newParams));
+    },
+
+    openEditIdentity: (identityId) => {
+      const newParams = new URLSearchParams(params);
+      newParams.set("identity", identityId);
+      setPanelParams(panels.editIdentity, Object.fromEntries(newParams));
     },
 
     openInstanceSummary: (instance, project) => {

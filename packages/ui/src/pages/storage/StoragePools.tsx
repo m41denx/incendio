@@ -13,7 +13,7 @@ import { Link, useParams } from "react-router-dom";
 import DeleteStoragePoolBtn from "pages/storage/actions/DeleteStoragePoolBtn";
 import StoragePoolSize from "pages/storage/StoragePoolSize";
 import CreateStoragePoolBtn from "pages/storage/actions/CreateStoragePoolBtn";
-import HelpLink from "components/HelpLink";
+import StoragePoolExplanationTooltip from "pages/storage/StoragePoolExplanationTooltip";
 import NotificationRow from "components/NotificationRow";
 import PageHeader from "components/PageHeader";
 import { useStoragePools } from "context/useStoragePools";
@@ -23,18 +23,23 @@ import { useIsClustered } from "context/useIsClustered";
 import DocLink from "components/DocLink";
 import { ROOT_PATH } from "util/rootPath";
 import { isAdmin } from "util/permissions";
+import { getPoolStatus } from "util/storagePool";
+import { useOperations } from "context/operationsProvider";
 
 const StoragePools: FC = () => {
   const notify = useNotify();
   const { project } = useParams<{ project: string }>();
   const isClustered = useIsClustered();
   const canCreatePool = isAdmin();
+  const { runningOperations } = useOperations();
 
   if (!project) {
     return <>Missing project</>;
   }
 
   const { data: pools = [], error, isLoading } = useStoragePools(true, project);
+
+  const hasPools = pools.length !== 0;
 
   if (error) {
     notify.failure("Loading storage pools failed", error);
@@ -60,8 +65,11 @@ const StoragePools: FC = () => {
   ];
 
   const rows = pools.map((pool) => {
+    const status = getPoolStatus(pool, runningOperations);
+
     return {
       key: pool.name,
+      className: "u-row",
       columns: [
         {
           content: (
@@ -103,7 +111,7 @@ const StoragePools: FC = () => {
           "aria-label": "Volumes in all projects",
         },
         {
-          content: pool.status,
+          content: status,
           role: "cell",
           "aria-label": "Status",
           className: "status",
@@ -124,7 +132,7 @@ const StoragePools: FC = () => {
       sortData: {
         name: pool.name.toLowerCase(),
         driver: pool.driver,
-        status: pool.status,
+        status: status,
         usedBy: pool.used_by?.length ?? 0,
       },
     };
@@ -179,22 +187,19 @@ const StoragePools: FC = () => {
         <PageHeader>
           <PageHeader.Left>
             <PageHeader.Title>
-              <HelpLink
-                docPath="/explanation/storage/"
-                title="Learn more about storage pools, volumes and buckets"
-              >
+              <StoragePoolExplanationTooltip>
                 Pools
-              </HelpLink>
+              </StoragePoolExplanationTooltip>
             </PageHeader.Title>
           </PageHeader.Left>
-          <PageHeader.BaseActions>
-            {canCreatePool && (
+          {hasPools && canCreatePool && (
+            <PageHeader.BaseActions>
               <CreateStoragePoolBtn
                 project={project}
                 className="u-float-right u-no-margin--bottom"
               />
-            )}
-          </PageHeader.BaseActions>
+            </PageHeader.BaseActions>
+          )}
         </PageHeader>
       }
     >

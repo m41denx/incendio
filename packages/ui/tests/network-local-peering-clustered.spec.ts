@@ -1,5 +1,4 @@
 import { expect, test } from "./fixtures/lxd-test";
-import { skipIfNotSupported } from "./helpers/cluster-groups";
 import {
   createNetwork,
   createNetworkLocalPeering,
@@ -9,16 +8,13 @@ import {
   randomNetworkName,
   visitNetwork,
 } from "./helpers/network";
-import { skipIfNotClustered } from "./helpers/cluster";
+import { isClusteredTestProject, skipIfNotClustered } from "./helpers/cluster";
 
 test.describe("Network Local Peering", () => {
   const UPLINK_NAME = "ovn-uplink";
 
-  test.beforeAll(async ({ browser, lxdVersion }, testInfo) => {
-    if (
-      lxdVersion === "5.0-edge" ||
-      !testInfo.project.name.includes(":clustered")
-    ) {
+  test.beforeAll(async ({ browser }, testInfo) => {
+    if (!isClusteredTestProject(testInfo.project.name)) {
       console.log("Skipping uplink creation");
       return;
     }
@@ -27,11 +23,8 @@ test.describe("Network Local Peering", () => {
     await page.close();
   });
 
-  test.afterAll(async ({ browser, lxdVersion }, testInfo) => {
-    if (
-      lxdVersion === "5.0-edge" ||
-      !testInfo.project.name.includes(":clustered")
-    ) {
+  test.afterAll(async ({ browser }, testInfo) => {
+    if (!isClusteredTestProject(testInfo.project.name)) {
       console.log("Skipping uplink deletion");
       return;
     }
@@ -42,9 +35,7 @@ test.describe("Network Local Peering", () => {
 
   test("Create mutual peering between two OVN networks", async ({
     page,
-    lxdVersion,
   }, testInfo) => {
-    skipIfNotSupported(lxdVersion);
     skipIfNotClustered(testInfo.project.name);
 
     const networkA = randomNetworkName();
@@ -65,7 +56,7 @@ test.describe("Network Local Peering", () => {
     ).toBeVisible();
 
     await visitNetwork(page, networkB);
-    await page.getByRole("link", { name: "Local peerings" }).click();
+    await page.getByRole("tab", { name: "Local peerings" }).click();
     await expect(
       page.getByRole("row").filter({ hasText: peering }).getByText("Created"),
     ).toBeVisible();
@@ -79,9 +70,7 @@ test.describe("Network Local Peering", () => {
 
   test("Create non-mutual peering between two OVN networks", async ({
     page,
-    lxdVersion,
   }, testInfo) => {
-    skipIfNotSupported(lxdVersion);
     skipIfNotClustered(testInfo.project.name);
 
     const networkA = randomNetworkName();
@@ -102,7 +91,7 @@ test.describe("Network Local Peering", () => {
     ).toBeVisible();
 
     await visitNetwork(page, networkB);
-    await page.getByRole("link", { name: "Local peerings" }).click();
+    await page.getByRole("tab", { name: "Local peerings" }).click();
     await expect(
       page.getByRole("row").filter({ hasText: peering }),
     ).not.toBeVisible();
@@ -113,7 +102,7 @@ test.describe("Network Local Peering", () => {
     ).toBeVisible();
 
     await visitNetwork(page, networkA);
-    await page.getByRole("link", { name: "Local peerings" }).click();
+    await page.getByRole("tab", { name: "Local peerings" }).click();
     await expect(
       page.getByRole("row").filter({ hasText: peering }).getByText("Created"),
     ).toBeVisible();
@@ -127,9 +116,7 @@ test.describe("Network Local Peering", () => {
 
   test("Manual entry should disable mutual peering checkbox", async ({
     page,
-    lxdVersion,
   }, testInfo) => {
-    skipIfNotSupported(lxdVersion);
     skipIfNotClustered(testInfo.project.name);
 
     const networkA = randomNetworkName();
@@ -141,7 +128,7 @@ test.describe("Network Local Peering", () => {
       uplink: UPLINK_NAME,
     });
     await visitNetwork(page, networkA);
-    await page.getByRole("link", { name: "Local peerings" }).click();
+    await page.getByRole("tab", { name: "Local peerings" }).click();
     await page.getByRole("button", { name: "Create local peering" }).click();
     await page.getByRole("textbox", { name: "* Name" }).fill(peering);
 

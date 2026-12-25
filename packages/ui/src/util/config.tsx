@@ -1,4 +1,5 @@
 import type { LxcConfigOptionCategories, ConfigField } from "types/config";
+import { DOC_BASE_PATH } from "context/DOC_BASE_PATH";
 
 const extractDefault = (value?: string): string => {
   if (!value) {
@@ -29,9 +30,29 @@ export const toConfigFields = (
   return result;
 };
 
+export const getConfigFieldByKey = (
+  configFields: ConfigField[],
+  key: string,
+): ConfigField | undefined => {
+  return configFields.find((field) => field.key === key);
+};
+
+export const getConfigFieldDefault = (
+  configFields: ConfigField[],
+  key: string,
+): string | undefined => {
+  return getConfigFieldByKey(configFields, key)?.default || undefined;
+};
+
+export const getConfigFieldDescription = (
+  configFields: ConfigField[],
+  key: string,
+): string | undefined => {
+  return getConfigFieldByKey(configFields, key)?.shortdesc;
+};
+
 export const configDescriptionToHtml = (
   input: string,
-  docBaseLink: string,
   objectsInvTxt?: string[],
 ): string => {
   // special characters
@@ -70,7 +91,7 @@ export const configDescriptionToHtml = (
       const linkText = linkTextCandidate.includes(" ") // some lines in the object.inv.txt file have a description before the : and a link after
         ? linkTextCandidate.substring(linkTextCandidate.indexOf(" ") + 1)
         : token.replaceAll("-", " ");
-      const link = `<a href="${docBaseLink}/${docPath}" target="_blank" rel="noopener noreferrer">${linkText}</a>`;
+      const link = `<a href="${DOC_BASE_PATH}/${docPath}" target="_blank" rel="noopener noreferrer">${linkText}</a>`;
 
       result = result.replaceAll(tag, link);
     });

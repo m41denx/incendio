@@ -43,10 +43,10 @@ test("instances", async ({ page }) => {
   await createVolume(page, volume);
   await createNetwork(page, network, "bridge");
   await gotoURL(page, "/ui/");
-  await page.getByText("Instances", { exact: true }).click();
+  await page.getByRole("link", { name: "Instances", exact: true }).click();
   await page.getByRole("button", { name: "Create instance" }).click();
   await page.getByPlaceholder("Enter name").fill(instance);
-  await page.getByRole("button", { name: "Browse images" }).click();
+  await page.getByRole("button", { name: "* Base Image" }).click();
   await page
     .locator("tr")
     .filter({ hasText: "Ubuntu24.04 LTS" })
@@ -156,7 +156,7 @@ test("networks", async ({ page }) => {
     clip: getClipPosition(240, 0, 1130, 750),
   });
 
-  await page.getByRole("link", { name: "Leases" }).click();
+  await page.getByRole("tab", { name: "Leases" }).click();
   await page.getByText("Hostname").waitFor();
   await page.screenshot({
     path: "tests/screenshots/doc/images/networks/network_view_leases.png",
@@ -429,7 +429,7 @@ test("LXD - Tutorial folder", async ({ page }) => {
   await page.getByRole("link", { name: "Instances", exact: true }).click();
   await page.getByRole("button", { name: "Create instance" }).click();
   await page.getByPlaceholder("Enter name").fill("Ubuntu-vm");
-  await page.getByRole("button", { name: "Browse images" }).click();
+  await page.getByRole("button", { name: "* Base Image" }).click();
   await page
     .locator("tr")
     .filter({ hasText: "Ubuntu24.04 LTSnoblealldefaultUbuntuRemoteSelect" })
@@ -520,10 +520,10 @@ test("LXD - Tutorial - Graphical consoles", async ({ page }) => {
 
   const vminstance = "Ubuntu-desktop";
   await gotoURL(page, "/ui/");
-  await page.getByText("Instances", { exact: true }).click();
+  await page.getByRole("link", { name: "Instances", exact: true }).click();
   await page.getByRole("button", { name: "Create instance" }).click();
   await page.getByPlaceholder("Enter name").fill(vminstance);
-  await page.getByRole("button", { name: "Browse images" }).click();
+  await page.getByRole("button", { name: "* Base Image" }).click();
   await page
     .locator("tr")
     .filter({ hasText: "Ubuntunobledesktopvirtual-" })
@@ -642,7 +642,7 @@ test("LXD - UI Folder - Instances", async ({ page }) => {
   await page.getByRole("link", { name: "Instances", exact: true }).click();
   await page.getByRole("button", { name: "Create instance" }).click();
   await page.getByPlaceholder("Enter name").fill("Ubuntu-container");
-  await page.getByRole("button", { name: "Browse images" }).click();
+  await page.getByRole("button", { name: "* Base Image" }).click();
   await page
     .locator("tr")
     .filter({ hasText: "Ubuntu24.04 LTSnoblealldefaultUbuntuRemoteSelect" })
@@ -739,7 +739,7 @@ test("LXD - UI Folder - Networks", async ({ page }) => {
   let networkSubnet = await page.inputValue("input#ipv4_address");
   const listenOctets = "1";
   let listenAddress = networkSubnet.replace("1/24", listenOctets);
-  await page.getByRole("link", { name: "Forwards" }).click();
+  await page.getByRole("tab", { name: "Forwards" }).click();
   await page.getByTitle("Create forward").click();
   const targetAddress = "3";
   await page.getByLabel("Listen address").fill(listenAddress);
@@ -808,7 +808,7 @@ test("LXD - UI Folder - Networks", async ({ page }) => {
   await page.getByText("/24").getByRole("button").click();
   networkSubnet = await page.inputValue("input#ipv4_address");
   listenAddress = networkSubnet.replace("1/24", "2");
-  await page.getByRole("link", { name: "Forwards" }).click();
+  await page.getByRole("tab", { name: "Forwards" }).click();
   await page.getByTitle("Create forward").click();
   await page.locator("label", { hasText: "Manually enter address" }).click();
   await page.getByLabel("Listen address").fill(listenAddress);

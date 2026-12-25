@@ -5,12 +5,13 @@ import {
   Icon,
   SearchBox,
 } from "@canonical/react-components";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import NavigationProjectSelectorList from "pages/projects/NavigationProjectSelectorList";
 import { defaultFirst } from "util/helpers";
 import { ROOT_PATH } from "util/rootPath";
 import { useProjects } from "context/useProjects";
 import { isAdmin } from "util/permissions";
+import { getAllProjectsSwitchTarget } from "util/projects";
 
 interface Props {
   activeProject: string;
@@ -20,6 +21,7 @@ const NavigationProjectSelector: FC<Props> = ({
   activeProject,
 }): React.JSX.Element => {
   const navigate = useNavigate();
+  const location = useLocation();
   const searchRef = useRef<HTMLInputElement>(null);
 
   const { data: projects = [] } = useProjects();
@@ -64,7 +66,7 @@ const NavigationProjectSelector: FC<Props> = ({
           )}
           <Button
             onClick={() => {
-              navigate(`${ROOT_PATH}/ui/all-projects/instances`);
+              navigate(getAllProjectsSwitchTarget(location.pathname));
             }}
             className="p-contextual-menu__link all-projects"
             hasIcon
@@ -72,6 +74,7 @@ const NavigationProjectSelector: FC<Props> = ({
             <Icon name="folder" light />
             <span>All projects</span>
           </Button>
+          <hr className="is-dark" />
           <NavigationProjectSelectorList
             projects={projects}
             onMount={onChildMount}

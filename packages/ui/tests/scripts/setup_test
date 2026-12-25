@@ -1,12 +1,13 @@
 #! /usr/bin/env bash
 set -e
 
-LXC_CMD="sudo lxc"
-LXD_CMD="sudo lxd"
+# GOCOVERDIR is used if the binaries are built with coverage instrumentation.
+LXC_CMD="sudo --preserve-env=GOCOVERDIR lxc"
+LXD_CMD="sudo --preserve-env=GOCOVERDIR lxd"
 if [ "$DEPLOYMENT" = "clustered" ] || [ "$DEPLOYMENT" = "unclustered" ] || [ "$DEPLOYMENT" = "single-node-cluster" ]; then
     echo "Configuring environment via vm1..."
-    LXC_CMD="sudo lxc exec vm1 -- lxc"
-    LXD_CMD="sudo lxc exec vm1 -- lxd"
+    LXC_CMD="sudo --preserve-env=GOCOVERDIR lxc exec vm1 -- lxc"
+    LXD_CMD="sudo --preserve-env=GOCOVERDIR lxc exec vm1 -- lxd"
 fi
 
 # hasNeededAPIExtension: check if LXD supports the needed extension.
@@ -21,10 +22,7 @@ then
 fi
 
 # Apply OIDC settings
-$LXC_CMD config set oidc.issuer "${LXD_OIDC_ISSUER}"
-$LXC_CMD config set oidc.client.id "${LXD_OIDC_CLIENT_ID}"
-$LXC_CMD config set oidc.audience "${LXD_OIDC_AUDIENCE}"
-$LXC_CMD config set oidc.groups.claim "${LXD_OIDC_GROUPS_CLAIM}"
+$LXC_CMD config set oidc.issuer="${LXD_OIDC_ISSUER}" oidc.client.id="${LXD_OIDC_CLIENT_ID}" oidc.audience="${LXD_OIDC_AUDIENCE}" oidc.groups.claim="${LXD_OIDC_GROUPS_CLAIM}"
 
 # Logic for Secret (Only if the extension exists)
 if hasNeededAPIExtension "oidc_client_secret"; then

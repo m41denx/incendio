@@ -21,6 +21,7 @@
 @include vf-p-icon-containers;
 @include vf-p-icon-copy-to-clipboard;
 @include vf-p-icon-desktop;
+@include vf-p-icon-devtools;
 @include vf-p-icon-disconnect;
 @include vf-p-icon-edit;
 @include vf-p-icon-export;
@@ -77,6 +78,8 @@
 @include vf-p-icon-video-play;
 @include vf-p-icon-warning-grey;
 @import "borders";
+@import "@canonical/styles";
+@import "@canonical/react-ds-global-form/dist/esm/index.css";
 @import "authentication_setup";
 @import "authentication_options";
 @import "certificate_add";
@@ -98,11 +101,13 @@
 @import "device_detail_list";
 @import "empty_state";
 @import "error_page";
+@import "explanation_tooltip";
 @import "file_explorer";
 @import "file_row";
 @import "form-link";
 @import "font";
 @import "forms";
+@import "identity";
 @import "images";
 @import "image_registry_detail";
 @import "image_registry_list";
@@ -139,7 +144,9 @@
 @import "no_match";
 @import "not_found";
 @import "operation_list";
+@import "overview";
 @import "page_header";
+@import "password_output_toggle";
 @import "pattern_navigation";
 @import "pattern_terminal";
 @import "permission_confirm_modal";
@@ -177,6 +184,7 @@
 @import "tag";
 @import "upload_instance_modal";
 @import "upper_controls_bar";
+@import "user_keys";
 @import "warnings_table";
 @import "yaml_type_selector";
 @import "use_oci_modal";
@@ -395,6 +403,7 @@ body.is-dark .lxd-icon {
 }
 
 .create-instance-from-snapshot-modal,
+.create-directory-modal,
 .copy-instances-modal,
 .copy-volumes-modal,
 .create-image-from-instance-modal,
@@ -409,8 +418,8 @@ body.is-dark .lxd-icon {
 }
 
 .host-path-device-modal,
-.create-tls-identity,
-.create-cluster-link {
+.create-cluster-link,
+.identity-token-modal {
   .p-modal__dialog {
     @include large {
       width: 40rem;
@@ -426,6 +435,16 @@ body.is-dark .lxd-icon {
           width: 1rem;
         }
       }
+    }
+  }
+}
+
+.identity-token-modal {
+  .p-modal__dialog {
+    // Keep snippet title glyphs uniform in identity token modals.
+    .p-code-snippet__title {
+      font-variant: normal;
+      font-variant-caps: normal;
     }
   }
 }
@@ -459,4 +478,84 @@ body.is-dark .lxd-icon {
 .back-link-icon {
   margin-left: $sph--small !important;
   margin-right: $sph--small !important;
+}
+
+.confirmation-checkbox {
+  margin: 0;
+  margin-right: auto;
+  padding: 0;
+}
+
+.p-modal__footer {
+  align-items: center;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.cluster-group-table,
+.cluster-link-rich-tooltip-table,
+.cluster-link-table,
+.cluster-member-table,
+.configuration-table,
+.confirm-table,
+.custom-iso-table,
+.device-table,
+.group-identities-table,
+.group-selection-table,
+.groups-table,
+.image-registry-image-table,
+.image-registry-rich-tooltip-table,
+.image-registry-table,
+.image-table,
+.instance-load-balancer-table,
+.instance-overview-profiles-table,
+.instance-rich-tooltip-table,
+.instance-snapshot-table,
+.iso-table,
+.load-balancer-pools-table,
+.load-balancers-table,
+.member-selection-table,
+.migrate-instance-table,
+.network-acl-rule-table,
+.effective-permissions-table,
+.network-acl-table,
+.network-acl-used-by-table,
+.network-addresses-table,
+.network-forwards-table,
+.network-ipam-table,
+.network-leases-table,
+.network-list-table,
+.network-peer-list,
+.oidc-configuration-table,
+.operation-table,
+.permission-identities-table,
+.permission-idp-group-table,
+.permissions-table,
+.placement-group-table,
+.profile-rich-tooltip-table,
+.profile-table,
+.project-rich-tooltip-table,
+.replicator-rich-tooltip-table,
+.replicator-table,
+.scrollable-table,
+.storage-buckets-table,
+.storage-pool-rich-tooltip-table,
+.storage-pool-table,
+.storage-volume-table,
+.volume-snapshot-table,
+.warnings-table {
+  .u-row:hover {
+    background-color: $colors--theme--background-hover;
+  }
+
+  .u-row--disabled:hover {
+    background-color: $colors--theme--background-default;
+  }
+}
+
+.p-notification__content {
+  .p-notification__title {
+    font-variant-caps: normal;
+    letter-spacing: normal;
+  }
 }

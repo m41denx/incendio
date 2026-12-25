@@ -17,6 +17,8 @@ import {
   truenasDriver,
   zfsDriver,
 } from "util/storageOptions";
+import type { LxdOperation } from "types/operation";
+import { getOperationEntityUrls } from "util/operations";
 
 export const storagePoolFormFieldToPayloadName: Record<string, string> = {
   ceph_cluster_name: "ceph.cluster_name",
@@ -164,7 +166,7 @@ export const isCephFSDriver = (values: StoragePoolFormValues) => {
 
 export const hasSource = (
   driver: string,
-  hasRemoteDropSource: boolean,
+  hasRemoteDropSource = false,
 ): boolean => {
   const driversWithSource = [
     btrfsDriver,
@@ -209,4 +211,37 @@ export const isLocalPool = (
     return false;
   }
   return !driverDetails.Remote;
+};
+
+export const getVolumesUsedByPool = (pool: LxdStoragePool): string[] => {
+  if (!pool.used_by) {
+    return [];
+  }
+
+  return pool.used_by.filter(
+    (item) =>
+      item.startsWith(
+        `/1.0/storage-pools/${encodeURIComponent(pool.name)}/volumes/`,
+      ) && !item.includes("/snapshots/"),
+  );
+};
+
+export const getPoolStatus = (
+  pool?: LxdStoragePool,
+  runningOperations?: LxdOperation[],
+) => {
+  const isCreating = runningOperations?.find((op) => {
+    if (op.description !== "Creating storage pool") {
+      return false;
+    }
+    return getOperationEntityUrls(op).some((url) => {
+      return url === `/1.0/storage-pools/${pool?.name}`;
+    });
+  });
+
+  if (isCreating) {
+    return "Creating";
+  }
+
+  return pool?.status;
 };

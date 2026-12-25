@@ -1,5 +1,4 @@
-import { test } from "./fixtures/lxd-test";
-import { skipIfNotSupported } from "./helpers/cluster-groups";
+import { test, expect, type LxdVersions } from "./fixtures/lxd-test";
 import {
   assertReadMode,
   setMultiselectOption,
@@ -11,13 +10,37 @@ import {
   deleteProject,
   openProjectConfiguration,
   randomProjectName,
+  promoteProjectToLeader,
+  demoteProjectToStandby,
+  clearReplicaMode,
 } from "./helpers/projects";
 import { skipIfNotClustered } from "./helpers/cluster";
 import { dismissNotification } from "./helpers/notification";
+import {
+  randomReplicatorName,
+  createReplicator,
+  editReplicatorSidePanel,
+  deleteReplicatorRow,
+  testLeaderPreflightChecks,
+  testStandbyPreflightChecks,
+  setupProjectsForReplicator,
+  deleteAllAfterReplicatorTest,
+} from "./helpers/replicators";
+import { randomLinkName } from "./helpers/cluster-links";
+import { randomInstanceName } from "./helpers/instances";
 
-test("project edit configuration", async ({ page, lxdVersion }, testInfo) => {
-  skipIfNotSupported(lxdVersion);
+export const skipIfProjectReplicationNotSupported = (
+  lxdVersion: LxdVersions,
+) => {
+  test.skip(
+    lxdVersion === "latest-stable",
+    "Project replication is not available",
+  );
+};
+
+test("project edit configuration", async ({ page }, testInfo) => {
   skipIfNotClustered(testInfo.project.name);
+
   const project = randomProjectName();
   await createProject(page, project);
   await openProjectConfiguration(page);
@@ -40,4 +63,44 @@ test("project edit configuration", async ({ page, lxdVersion }, testInfo) => {
   await assertReadMode(page, "Cluster groups targeting", "default");
   await assertReadMode(page, "Direct cluster targeting", "Allow");
   await deleteProject(page, project);
+});
+
+// Project replication
+test("project replication configuration", async ({
+  page,
+  lxdVersion,
+}, testInfo) => {
+  skipIfNotClustered(testInfo.project.name);
+  skipIfProjectReplicationNotSupported(lxdVersion);
+
+  const project = randomProjectName();
+  const instance = randomInstanceName();
+  const clusterLink = randomLinkName();
+
+  await setupProjectsForReplicator(page, project, instance, clusterLink);
+
+  // Create & edit replicator
+  const replicator = randomReplicatorName();
+  await createReplicator(page, replicator, clusterLink, project);
+  await promoteProjectToLeader(page, project);
+  const replicatorRow = page.getByRole("row").filter({ hasText: replicator });
+
+  await replicatorRow.getByRole("button", { name: "Edit replicator" }).click();
+  await editReplicatorSidePanel(page, replicator, "Updated description");
+
+  await testLeaderPreflightChecks(page, replicator, project, clusterLink);
+
+  await demoteProjectToStandby(page, project);
+  await testStandbyPreflightChecks(page, replicator, project, clusterLink);
+
+  // Promote back to leader from standby
+  await promoteProjectToLeader(page, project);
+
+  // Delete replicator & clear replica mode
+  await deleteReplicatorRow(page, replicator);
+  await expect(replicatorRow).toHaveCount(0);
+
+  await clearReplicaMode(page, project);
+
+  await deleteAllAfterReplicatorTest(page, project, clusterLink);
 });

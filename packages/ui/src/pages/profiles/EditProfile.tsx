@@ -10,6 +10,7 @@ import {
 } from "@canonical/react-components";
 import { useFormik } from "formik";
 import * as Yup from "yup";
+import { userKeysValidation } from "util/userKeys";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "util/queryKeys";
 import { objectToYaml, yamlToObject } from "util/yaml";
@@ -57,6 +58,7 @@ import YamlSwitch from "components/forms/YamlSwitch";
 import YamlNotification from "components/forms/YamlNotification";
 import ProxyDeviceForm from "components/forms/ProxyDeviceForm";
 import FormSubmitBtn from "components/forms/FormSubmitBtn";
+import NotificationRow from "components/NotificationRow";
 import ProfileRichChip from "pages/profiles/ProfileRichChip";
 import BootForm from "components/forms/BootForm";
 import { useProfileEntitlements } from "util/entitlements/profiles";
@@ -102,6 +104,7 @@ const EditProfile: FC<Props> = ({ profile }) => {
 
   const ProfileSchema = Yup.object().shape({
     name: Yup.string().required("Name is required"),
+    user_keys: userKeysValidation,
   });
 
   const editRestriction = canEditProfile(profile)
@@ -164,7 +167,10 @@ const EditProfile: FC<Props> = ({ profile }) => {
             handleFinish();
           }
         })
-        .catch(handleFailure);
+        .catch((e: Error) => {
+          handleFailure(e);
+          formik.setSubmitting(false);
+        });
     },
   });
 
@@ -179,7 +185,7 @@ const EditProfile: FC<Props> = ({ profile }) => {
   };
 
   const getYaml = () => {
-    const exclude = new Set(["used_by", "etag"]);
+    const exclude = new Set(["access_entitlements", "used_by", "etag"]);
     const profilePayload = getProfilePayload(profile, formik.values);
     const bareProfile = Object.fromEntries(
       Object.entries(profilePayload).filter((e) => !exclude.has(e[0])),
@@ -202,6 +208,8 @@ const EditProfile: FC<Props> = ({ profile }) => {
         )}
         <Row className="form-contents" key={section}>
           <Col size={12}>
+            {!panelParams.panel && <NotificationRow />}
+
             {(section === slugify(MAIN_CONFIGURATION) || !section) && (
               <ProfileDetailsForm
                 formik={formik}

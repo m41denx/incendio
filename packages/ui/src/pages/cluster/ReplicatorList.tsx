@@ -4,7 +4,6 @@ import {
   List,
   MainTable,
   Notification,
-  Panel,
   ScrollableTable,
   Spinner,
   TablePagination,
@@ -12,16 +11,14 @@ import {
   Row,
 } from "@canonical/react-components";
 import BaseLayout from "components/BaseLayout";
-import HelpLink from "components/HelpLink";
+import ReplicatorExplanationTooltip from "pages/cluster/ReplicatorExplanationTooltip";
 import NotificationRow from "components/NotificationRow";
 import { useClusterLinks } from "context/useClusterLinks";
-import { useIsClustered } from "context/useIsClustered";
 import { useReplicators } from "context/useReplicators";
 import useSortTableData from "util/useSortTableData";
 import { CreateReplicatorButton } from "pages/cluster/actions/CreateReplicatorBtn";
 import ReplicatorRunTime from "pages/cluster/ReplicatorRunTime";
 import ReplicatorStatus from "pages/cluster/ReplicatorStatus";
-import { useDocs } from "context/useDocs";
 import ClusterLinkRichChip from "pages/cluster/ClusterLinkRichChip";
 import CreateClusterLink from "pages/cluster/CreateClusterLink";
 import DeleteReplicatorBtn from "pages/cluster/actions/DeleteReplicatorBtn";
@@ -35,18 +32,16 @@ import { ROOT_PATH } from "util/rootPath";
 import usePanelParams, { panels } from "util/usePanelParams";
 
 interface Props {
-  variant?: "main" | "panel" | "project-configuration";
+  variant?: "main" | "project-configuration";
   project?: string;
   cluster?: string;
 }
 
 const ReplicatorList: FC<Props> = ({ variant = "main", project, cluster }) => {
-  const docBaseLink = useDocs();
   const notify = useNotify();
   const panelParams = usePanelParams();
   const { data: replicators = [], error, isLoading } = useReplicators(project);
   const { data: links = [], isLoading: linksLoading } = useClusterLinks();
-  const isClustered = useIsClustered();
 
   const isProjectConfiguration = variant === "project-configuration";
   const isEmptyState = replicators.length === 0 && !isLoading;
@@ -91,12 +86,12 @@ const ReplicatorList: FC<Props> = ({ variant = "main", project, cluster }) => {
     return {
       key: rowKey,
       name: rowKey,
+      className: "u-row",
       columns: [
         {
           content: (
             <Link
               to={`${ROOT_PATH}/ui/project/${encodeURIComponent(replicator.project)}/replicator/${encodeURIComponent(replicator.name)}`}
-              className="u-truncate"
             >
               {replicator.name}
             </Link>
@@ -106,10 +101,12 @@ const ReplicatorList: FC<Props> = ({ variant = "main", project, cluster }) => {
           title: `Replicator ${replicator.name}`,
         },
         {
-          content: (
+          content: replicator.description ? (
             <div className="u-truncate" title={replicator.description}>
-              {replicator.description || "-"}
+              {replicator.description}
             </div>
+          ) : (
+            "-"
           ),
           role: "cell",
           "aria-label": "Description",
@@ -222,8 +219,6 @@ const ReplicatorList: FC<Props> = ({ variant = "main", project, cluster }) => {
             projectConfigurationInfoNotification
           }
           hasClusterLinks={hasClusterLinks}
-          isClustered={isClustered}
-          docBaseLink={docBaseLink}
           project={project}
           cluster={cluster}
         />
@@ -250,16 +245,12 @@ const ReplicatorList: FC<Props> = ({ variant = "main", project, cluster }) => {
       );
     }
 
-    const BaseElement = variant === "main" ? BaseLayout : Panel;
     return (
-      <BaseElement
+      <BaseLayout
         title={
-          <HelpLink
-            docPath="/explanation/replicators/"
-            title="Learn more about replicators"
-          >
+          <ReplicatorExplanationTooltip>
             Replicators
-          </HelpLink>
+          </ReplicatorExplanationTooltip>
         }
         controls={
           !isEmptyState && (
@@ -267,9 +258,9 @@ const ReplicatorList: FC<Props> = ({ variant = "main", project, cluster }) => {
           )
         }
       >
-        {variant === "main" && !panelParams.panel && <NotificationRow />}
+        <NotificationRow />
         {tableContent}
-      </BaseElement>
+      </BaseLayout>
     );
   };
 

@@ -6,9 +6,8 @@ import {
   ScrollableContainer,
   Spinner,
 } from "@canonical/react-components";
-import { useQuery } from "@tanstack/react-query";
-import { queryKeys } from "util/queryKeys";
-import { fetchResources } from "api/server";
+import { useClusterMemberResources } from "context/useClusterMemberResources";
+import { useClusterMemberState } from "context/useClusterMemberState";
 import { debounce } from "util/debounce";
 import ClusterMemberDetailSystem from "pages/cluster/ClusterMemberDetailSystem";
 import ClusterMemberDetailCPU from "pages/cluster/ClusterMemberDetailCPU";
@@ -19,36 +18,25 @@ import ClusterMemberDetailPCI from "pages/cluster/ClusterMemberDetailPCI";
 import ClusterMemberDetailStorage from "pages/cluster/ClusterMemberDetailStorage";
 import ClusterMemberDetailUSB from "pages/cluster/ClusterMemberDetailUSB";
 import type { LxdClusterMember } from "types/cluster";
-import { getFirstVisibleSection } from "util/scroll";
-import { fetchClusterMemberState } from "api/cluster-members";
+import { getFirstVisibleSection, scrollToSection } from "util/scroll";
+import { useLocation } from "react-router-dom";
 
 interface Props {
   member?: LxdClusterMember;
 }
 
 const ClusterMemberHardware: FC<Props> = ({ member }) => {
-  const [section, setSection] = useState("system");
+  const { hash } = useLocation();
+  const initialSection = hash ? hash.substring(1) : "system";
+  const [section, setSection] = useState(initialSection);
 
-  const { data: resources, isLoading } = useQuery({
-    queryKey: [
-      queryKeys.cluster,
-      queryKeys.members,
-      member?.server_name ?? undefined,
-      queryKeys.resources,
-    ],
-    queryFn: async () => fetchResources(member?.server_name),
-  });
+  const { data: resources, isLoading } = useClusterMemberResources(
+    member?.server_name,
+  );
 
-  const { data: state, isLoading: isStateLoading } = useQuery({
-    queryKey: [
-      queryKeys.cluster,
-      queryKeys.members,
-      member?.server_name ?? undefined,
-      queryKeys.state,
-    ],
-    queryFn: async () => fetchClusterMemberState(member?.server_name ?? ""),
-    enabled: !!member,
-  });
+  const { data: state, isLoading: isStateLoading } = useClusterMemberState(
+    member?.server_name,
+  );
 
   const sections = [
     "System",
@@ -73,6 +61,15 @@ const ClusterMemberHardware: FC<Props> = ({ member }) => {
     wrapper?.addEventListener("scroll", scrollListener);
     return () => wrapper?.removeEventListener("scroll", scrollListener);
   }, [isLoading, sections]);
+
+  // the sections only exist once the resources are loaded, scroll after that
+  useEffect(() => {
+    if (!resources) {
+      return;
+    }
+    scrollToSection(initialSection);
+    setSection(initialSection);
+  }, [initialSection, resources]);
 
   if (isLoading || isStateLoading) {
     return <Spinner className="u-loader" text="Loading..." />;

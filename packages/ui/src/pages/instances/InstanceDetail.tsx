@@ -19,12 +19,13 @@ import InstanceFileExplorer from "./InstanceFileExplorer";
 import InstanceUEFIVars from "./InstanceUEFIVars";
 import InstanceAccess from "./InstanceAccess";
 import { useSupportedFeatures } from "context/useSupportedFeatures";
+import InstanceProfilesWarning from "./InstanceProfilesWarning";
 
 const tabs: string[] = [
   "Overview",
   "Configuration",
   "Snapshots",
-  "File Explorer",
+  "File explorer",
   "Terminal",
   "Console",
   "Logs",
@@ -79,13 +80,7 @@ const InstanceDetail: FC = () => {
   }
 
   if (isLoading) {
-    return (
-      <Spinner
-        className="u-loader"
-        text="Loading instance details..."
-        isMainComponent
-      />
-    );
+    return <Spinner className="u-loader" text="Loading..." isMainComponent />;
   }
 
   return (
@@ -123,6 +118,10 @@ const InstanceDetail: FC = () => {
 
           {activeTab === "configuration" && (
             <div role="tabpanel" aria-labelledby="configuration">
+              <InstanceProfilesWarning
+                instanceProfiles={instance.profiles}
+                project={project}
+              />
               <EditInstance instance={instance} />
             </div>
           )}

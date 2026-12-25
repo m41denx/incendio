@@ -151,6 +151,9 @@ export const useSupportedFeatures = () => {
     hasLoadBalancerHealthChecks: apiExtensions.has(
       "network_load_balancer_pool_health_checks",
     ),
+    hasStorageDriverPowerstoreNvme: apiExtensions.has(
+      "storage_driver_powerstore_nvme",
+    ),
     // Incus-only: OVN interconnect network integrations.
     hasNetworkIntegrations: apiExtensions.has("network_integrations"),
     // Named IP/CIDR/range groups usable in ACL rules.

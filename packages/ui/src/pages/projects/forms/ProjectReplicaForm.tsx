@@ -1,18 +1,25 @@
 import { type FC } from "react";
-import { Col, Field, Notification, Row } from "@canonical/react-components";
+import {
+  Col,
+  Notification,
+  OutputField,
+  Row,
+} from "@canonical/react-components";
 import ScrollableForm from "components/ScrollableForm";
 import type { FormikProps } from "formik/dist/types";
 import ClusterLinkSelector from "pages/cluster/ClusterLinkSelector";
 import ReplicatorList from "pages/cluster/ReplicatorList";
-import PromoteProjectBtn from "pages/projects/actions/PromoteProjectBtn";
+import ClearProjectReplicaModeBtn from "pages/projects/actions/ClearProjectReplicaModeBtn";
 import DemoteProjectBtn from "pages/projects/actions/DemoteProjectBtn";
+import PromoteProjectBtn from "pages/projects/actions/PromoteProjectBtn";
 import type { LxdConfigPair } from "types/config";
 import type {
   ProjectFormValues,
   ProjectReplicaFormValues,
 } from "types/forms/project";
+import type { LxdProject } from "types/project";
 import { ensureEditMode } from "util/editMode";
-import ClearProjectReplicaModeBtn from "../actions/ClearProjectReplicaModeBtn";
+import ReplicatorExplanationTooltip from "pages/cluster/ReplicatorExplanationTooltip";
 
 export const replicaPayload = (
   values: ProjectReplicaFormValues,
@@ -27,10 +34,11 @@ export const replicaPayload = (
 
 interface Props {
   formik: FormikProps<ProjectFormValues>;
+  project?: LxdProject;
   isEdit: boolean;
 }
 
-const ProjectReplicaForm: FC<Props> = ({ formik, isEdit }) => {
+const ProjectReplicaForm: FC<Props> = ({ formik, project, isEdit }) => {
   const getClusterHelpText = (mode?: string) => {
     if (!mode) {
       return null;
@@ -68,11 +76,15 @@ const ProjectReplicaForm: FC<Props> = ({ formik, isEdit }) => {
   };
 
   const getModeActionButtons = (mode?: string) => {
+    if (!project) {
+      return [];
+    }
+
     const buttons = [];
     if (mode !== "leader") {
       buttons.push(
         <PromoteProjectBtn
-          project={formik.values.name}
+          project={project}
           isEdit={isEdit}
           key="promote-btn"
         />,
@@ -81,18 +93,14 @@ const ProjectReplicaForm: FC<Props> = ({ formik, isEdit }) => {
 
     if (mode !== "standby") {
       buttons.push(
-        <DemoteProjectBtn
-          project={formik.values.name}
-          isEdit={isEdit}
-          key="demote-btn"
-        />,
+        <DemoteProjectBtn project={project} isEdit={isEdit} key="demote-btn" />,
       );
     }
 
     if (mode) {
       buttons.push(
         <ClearProjectReplicaModeBtn
-          project={formik.values.name}
+          project={project}
           isEdit={isEdit}
           key="clear-btn"
         />,
@@ -105,24 +113,16 @@ const ProjectReplicaForm: FC<Props> = ({ formik, isEdit }) => {
   return (
     <ScrollableForm className="project-replica-form">
       <Row>
-        <Col size={12}>
-          <Field
-            forId="replica_mode"
+        <Col size={12} className="replica-mode-container">
+          <OutputField
+            id="replica_mode"
             label="Replica mode"
+            value={formik.values.replica_mode || "None"}
             help={getModeDescription(formik.values.replica_mode || "")}
-            labelClassName="u-no-margin--bottom"
-            className="replica-mode-field"
-          >
-            <div className="replica-mode-output-wrapper">
-              <output id="replica_mode" className="mono-font u-sv2">
-                <b>{formik.values.replica_mode || "None"}</b>
-              </output>
-
-              <div className="replica-mode-action-buttons">
-                {getModeActionButtons(formik.values.replica_mode)}
-              </div>
-            </div>
-          </Field>
+          />
+          <div className="replica-mode-action-buttons">
+            {getModeActionButtons(formik.values.replica_mode)}
+          </div>
         </Col>
       </Row>
 
@@ -149,7 +149,11 @@ const ProjectReplicaForm: FC<Props> = ({ formik, isEdit }) => {
       </Row>
       <Row>
         <Col size={12}>
-          <h2 className="p-heading--4">Replicators for this project</h2>
+          <h2 className="p-heading--4">
+            <ReplicatorExplanationTooltip>
+              Replicators for this project
+            </ReplicatorExplanationTooltip>
+          </h2>
           {isEdit ? (
             <ReplicatorList
               variant="project-configuration"

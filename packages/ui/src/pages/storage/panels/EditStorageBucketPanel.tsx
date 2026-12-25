@@ -22,6 +22,8 @@ import { useEventQueue } from "context/eventQueue";
 import { useCurrentProject } from "context/useCurrentProject";
 import { useSupportedFeatures } from "context/useSupportedFeatures";
 import { ROOT_PATH } from "util/rootPath";
+import { useEscCallback } from "context/useEscCallback";
+import StorageBucketExplanationTooltip from "pages/storage/StorageBucketExplanationTooltip";
 
 interface Props {
   bucket: LxdStorageBucket;
@@ -32,12 +34,15 @@ const EditStorageBucketPanel: FC<Props> = ({ bucket }) => {
   const toastNotify = useToastNotification();
   const { project } = useCurrentProject();
   const queryClient = useQueryClient();
+  const { hasStorageAndNetworkOperations } = useSupportedFeatures();
+  const eventQueue = useEventQueue();
+
   const closePanel = () => {
     panelParams.clear();
     notify.clear();
   };
-  const { hasStorageAndNetworkOperations } = useSupportedFeatures();
-  const eventQueue = useEventQueue();
+
+  useEscCallback(closePanel);
 
   const invalidateCache = () => {
     queryClient.invalidateQueries({
@@ -140,7 +145,9 @@ const EditStorageBucketPanel: FC<Props> = ({ bucket }) => {
       <SidePanel>
         <SidePanel.Header>
           <SidePanel.HeaderTitle>
-            Edit storage bucket {bucket.name}
+            <StorageBucketExplanationTooltip>
+              Edit storage bucket {bucket.name}
+            </StorageBucketExplanationTooltip>
           </SidePanel.HeaderTitle>
         </SidePanel.Header>
         <NotificationRow className="u-no-padding" />

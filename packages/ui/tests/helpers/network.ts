@@ -19,6 +19,10 @@ export const randomNetworkName = (): string => {
   return `test-${randomNameSuffix()}`;
 };
 
+export const randomLoadBalancerPoolName = (): string => {
+  return `playwright-load-balancer-pool-${randomNameSuffix()}`;
+};
+
 export const ensureOvnNorthboundConnection = () => {
   try {
     runCommand(
@@ -139,7 +143,7 @@ export const createNetworkForward = async (page: Page, network: string) => {
   const targetAddressHostId = "3";
   const targetAddress = networkSubnet.replace("1/24", targetAddressHostId);
 
-  await page.getByRole("link", { name: "Forwards" }).click();
+  await page.getByRole("tab", { name: "Forwards" }).click();
   await page.getByRole("button", { name: "Create forward" }).click();
   await page.getByLabel("Listen address").fill(listenAddress);
 
@@ -175,20 +179,21 @@ export const createNetworkForward = async (page: Page, network: string) => {
   await page.getByRole("link", { name: "Edit network forward" }).click();
   await expect(page.getByText("Edit a network forward")).toBeVisible();
   await expect(page.getByText("Same as listen port if empty")).toBeVisible(); // ensure the forward ports are loaded before continuing
+  await page.waitForLoadState("networkidle"); // ensure network loaded
   await page.getByLabel("Description").fill("My forward description");
   await page.getByRole("button", { name: "Update" }).click();
 
   await page.getByText(`Network forward ${listenAddress} updated.`).click();
   await expect(page.getByText("My forward description")).toBeVisible();
 
-  await page.getByRole("link", { name: "Leases" }).click();
+  await page.getByRole("tab", { name: "Leases" }).click();
   await expect(page.getByText(`${network}.gw`).first()).toBeVisible();
 
   await page.getByRole("link", { name: "IPAM", exact: true }).click();
   await expect(page.getByText("network-forward").first()).toBeVisible();
 
   await visitNetwork(page, network);
-  await page.getByRole("link", { name: "Forwards" }).click();
+  await page.getByRole("tab", { name: "Forwards" }).click();
   await page.getByRole("button", { name: "Delete network forward" }).click();
   await page
     .getByRole("dialog", { name: "Confirm delete" })
@@ -213,7 +218,7 @@ export const getNetworkLink = async (page: Page, network: string) => {
 
 export const submitCreateNetwork = async (page: Page, network: string) => {
   await page.getByRole("button", { name: "Create", exact: true }).click();
-  await page.waitForTimeout(5000);
+  await page.waitForTimeout(10000);
   const networkLink = await getNetworkLink(page, network);
   await expect(networkLink).toBeVisible();
 };
@@ -226,7 +231,7 @@ export const createNetworkLocalPeering = async (
   toggleMutualPeering?: boolean,
 ) => {
   await visitNetwork(page, network);
-  await page.getByRole("link", { name: "Local peerings" }).click();
+  await page.getByRole("tab", { name: "Local peerings" }).click();
   await page.getByRole("button", { name: "Create local peering" }).click();
   await page.getByRole("textbox", { name: "* Name" }).fill(localPeeringName);
   await page.getByRole("button", { name: "* Target network" }).click();
@@ -259,7 +264,7 @@ export const deleteLocalPeerings = async (
   localPeeringName: string,
 ) => {
   await visitNetwork(page, network);
-  await page.getByRole("link", { name: "Local peerings" }).click();
+  await page.getByRole("tab", { name: "Local peerings" }).click();
   await page
     .locator("tr")
     .filter({ hasText: localPeeringName })

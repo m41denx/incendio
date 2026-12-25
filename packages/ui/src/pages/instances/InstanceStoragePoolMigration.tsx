@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import StoragePoolSelectTable from "../storage/StoragePoolSelectTable";
 import { fetchClusterMembers } from "api/cluster-members";
 import type { LxdInstance } from "types/instance";
-import { getRootPool } from "util/helpers";
+import { getRootPool } from "util/devices";
 import { queryKeys } from "util/queryKeys";
 
 interface Props {

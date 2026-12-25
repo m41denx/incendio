@@ -26,6 +26,7 @@ export interface LxdSettings {
     addresses?: string[];
     certificate?: string;
     certificate_fingerprint?: string;
+    server_name?: string;
   };
 }
 

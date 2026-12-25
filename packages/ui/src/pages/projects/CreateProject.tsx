@@ -10,11 +10,8 @@ import { useFormik } from "formik";
 import * as Yup from "yup";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "util/queryKeys";
-import {
-  checkDuplicateName,
-  getDefaultNetwork,
-  getDefaultStoragePool,
-} from "util/helpers";
+import { checkDuplicateName } from "util/helpers";
+import { getDefaultNetwork, getDefaultStoragePool } from "util/devices";
 import { ROOT_PATH } from "util/rootPath";
 import { useNavigate } from "react-router-dom";
 import { updateMaxHeight } from "util/updateMaxHeight";
@@ -31,6 +28,7 @@ import { deviceUsageRestrictionPayload } from "pages/projects/forms/DeviceUsageR
 import { networkRestrictionPayload } from "pages/projects/forms/NetworkRestrictionForm";
 import ProjectForm from "pages/projects/forms/ProjectForm";
 import BaseLayout from "components/BaseLayout";
+import ProjectExplanationTooltip from "pages/projects/ProjectExplanationTooltip";
 import FormFooterLayout from "components/forms/FormFooterLayout";
 import { slugify } from "util/slugify";
 import { useSupportedFeatures } from "context/useSupportedFeatures";
@@ -39,7 +37,10 @@ import { useProfile } from "context/useProfiles";
 import { useAuth } from "context/auth";
 import ProjectRichChip from "pages/projects/ProjectRichChip";
 import type { ProjectFormValues } from "types/forms/project";
-import { imageRestrictionPayload } from "pages/projects/forms/ImageRestrictionForm";
+import {
+  imageRestrictionPayload,
+  validateImageRestriction,
+} from "pages/projects/forms/ImageRestrictionForm";
 import { replicaPayload } from "pages/projects/forms/ProjectReplicaForm";
 
 const CreateProject: FC = () => {
@@ -49,8 +50,7 @@ const CreateProject: FC = () => {
   const queryClient = useQueryClient();
   const controllerState = useState<AbortController | null>(null);
   const [section, setSection] = useState(slugify(PROJECT_DETAILS));
-  const { hasProjectsNetworksZones, hasStorageBuckets, hasReplicators } =
-    useSupportedFeatures();
+  const { hasReplicators } = useSupportedFeatures();
   const { isFineGrained } = useAuth();
 
   const { data: defaultProjectDefaultProfile } = useProfile(
@@ -108,9 +108,11 @@ const CreateProject: FC = () => {
       features_networks_zones: false,
       features_storage_buckets: true,
       features_storage_volumes: true,
+      restricted_registries_mode: "builtin",
     },
     enableReinitialize: true,
     validationSchema: ProjectSchema,
+    validate: validateImageRestriction,
     onSubmit: (values) => {
       const restrictions = values.restricted
         ? {
@@ -121,14 +123,6 @@ const CreateProject: FC = () => {
             ...imageRestrictionPayload(values),
           }
         : {};
-
-      if (!hasProjectsNetworksZones) {
-        values.features_networks_zones = undefined;
-      }
-
-      if (!hasStorageBuckets) {
-        values.features_storage_buckets = undefined;
-      }
 
       const hasNetwork = values.default_project_network !== "none";
 
@@ -198,7 +192,12 @@ const CreateProject: FC = () => {
   });
 
   return (
-    <BaseLayout title="Create a project" contentClassName="create-project">
+    <BaseLayout
+      title={
+        <ProjectExplanationTooltip>Create a project</ProjectExplanationTooltip>
+      }
+      contentClassName="create-project"
+    >
       <ProjectForm
         formik={formik}
         section={section}

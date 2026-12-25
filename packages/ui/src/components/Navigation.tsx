@@ -30,12 +30,13 @@ import { useLoggedInUser } from "context/useLoggedInUser";
 import { useSettings } from "context/useSettings";
 import { useIsScreenBelow } from "context/useIsScreenBelow";
 import { useIsClustered } from "context/useIsClustered";
-import { getReportBugURL } from "util/reportBug";
 import { queryKeys } from "util/queryKeys";
 import { AUTH_METHOD, authIcon } from "util/authentication";
+import { unmanagedNetworkDetailRoute } from "util/networks";
+import { ALL_PROJECTS, getInstancesUrl, getOverviewUrl } from "util/projects";
+import { getReportBugURL } from "util/reportBug";
 import DocLink from "components/DocLink";
 import AuthenticationTlsStepper from "./AuthenticationTlsStepper";
-import { ALL_PROJECTS } from "util/projects";
 import { isAdmin } from "util/permissions";
 
 const initialiseOpenNavMenus = (location: Location) => {
@@ -117,9 +118,9 @@ const Navigation: FC = () => {
   const onTrustToken = location.pathname.includes("certificate-add");
   const { data: settings } = useSettings();
   const hasOidc = settings?.auth_methods?.includes(AUTH_METHOD.OIDC);
-  const isClustered = useIsClustered();
   const isOidc = authMethod === AUTH_METHOD.OIDC;
   const isBearerToken = authMethod === AUTH_METHOD.BEARER;
+  const isClustered = useIsClustered();
   const hasAdminPermissions = isAdmin();
 
   const { data: isRunningIncusOS = false } = useQuery({
@@ -174,28 +175,30 @@ const Navigation: FC = () => {
 
   const adjustNavigationScrollForOverflow = () => {
     const navHeader = document.querySelector(".l-navigation .p-panel__header");
-    const navTop = document.querySelector(".l-navigation .p-panel__content");
+    const navContent = document.querySelector(
+      ".l-navigation .p-panel__content",
+    );
     const navBottom = document.querySelector(
       ".l-navigation .sidenav-bottom-container",
     );
     const navHeaderHeight = getElementAbsoluteHeight(navHeader as HTMLElement);
-    const navTopHeight = getElementAbsoluteHeight(navTop as HTMLElement);
+    const navContentHeight = navContent?.scrollHeight ?? 0;
     const navBottomHeight = getElementAbsoluteHeight(navBottom as HTMLElement);
 
-    const totalNavHeight = navHeaderHeight + navTopHeight + navBottomHeight;
+    const totalNavHeight = navHeaderHeight + navContentHeight + navBottomHeight;
 
     const isNavigationPanelOverflow = totalNavHeight >= window.innerHeight;
 
-    const targetNavTopHeight =
+    const targetNavContentHeight =
       window.innerHeight - navHeaderHeight - navBottomHeight;
 
     if (isNavigationPanelOverflow) {
-      const style = `height: ${targetNavTopHeight}px`;
-      navTop?.setAttribute("style", style);
+      const style = `height: ${targetNavContentHeight}px`;
+      navContent?.setAttribute("style", style);
       setScroll(true);
     } else {
       const style = `height: auto`;
-      navTop?.setAttribute("style", style);
+      navContent?.setAttribute("style", style);
       setScroll(false);
     }
   };
@@ -299,11 +302,20 @@ const Navigation: FC = () => {
                       </li>
                       <SideNavigationItem>
                         <NavLink
-                          to={
-                            isAllProjects
-                              ? `${ROOT_PATH}/ui/all-projects/instances`
-                              : `${ROOT_PATH}/ui/project/${encodeURIComponent(projectName)}/instances`
-                          }
+                          to={getOverviewUrl(projectName)}
+                          title={`Overview (${projectName})`}
+                          onClick={softToggleMenu}
+                        >
+                          <Icon
+                            className="is-light p-side-navigation__icon"
+                            name="switcher-dashboard"
+                          />{" "}
+                          Overview
+                        </NavLink>
+                      </SideNavigationItem>
+                      <SideNavigationItem>
+                        <NavLink
+                          to={getInstancesUrl(projectName)}
                           title={`Instances (${projectName})`}
                           onClick={softToggleMenu}
                         >
@@ -334,6 +346,7 @@ const Navigation: FC = () => {
                         <NavAccordion
                           baseUrls={[
                             `${ROOT_PATH}/ui/project/${encodeURIComponent(projectName)}/network`,
+                            unmanagedNetworkDetailRoute,
                           ]}
                           title={getNavTitle("networking")}
                           disabled={isAllProjects}
@@ -356,6 +369,7 @@ const Navigation: FC = () => {
                                 title={`Networks (${projectName})`}
                                 onClick={softToggleMenu}
                                 className="accordion-nav-secondary"
+                                activeUrlMatches={[unmanagedNetworkDetailRoute]}
                                 ignoreUrlMatches={[
                                   "network-acl",
                                   "network-acls",
@@ -596,32 +610,40 @@ const Navigation: FC = () => {
                           </NavLink>
                         </SideNavigationItem>
                       )}
-                      <hr
-                        className={classnames("navigation-hr", {
-                          "is-light": isLight,
-                        })}
-                      />
-                      {isClustered && (
-                        <SideNavigationItem>
-                          <NavAccordion
-                            baseUrls={[
-                              `${ROOT_PATH}/ui/cluster`,
-                              `${ROOT_PATH}/ui/kubernetes`,
-                              `${ROOT_PATH}/ui/project/${encodeURIComponent(projectName)}/placement-groups`,
-                              `${ROOT_PATH}/ui/project/${encodeURIComponent(projectName)}/replicator/`,
-                            ]}
-                            title={getNavTitle("clustering")}
-                            iconName="cluster-host"
-                            label="Clustering"
-                            onOpen={() => {
-                              toggleAccordionNav("clustering");
-                            }}
-                            open={
-                              openNavMenus.includes("clustering") &&
-                              !menuCollapsed
-                            }
-                          >
-                            {[
+                    </>
+                  )}
+                </ul>
+                {isAuthenticated && (
+                  <hr
+                    className={classnames("navigation-hr", {
+                      "is-light": isLight,
+                    })}
+                  />
+                )}
+                <ul className="p-side-navigation__list sidenav-top-ul">
+                  {isAuthenticated && (
+                    <>
+                      <SideNavigationItem>
+                        <NavAccordion
+                          baseUrls={[
+                            `${ROOT_PATH}/ui/cluster`,
+                            `${ROOT_PATH}/ui/kubernetes`,
+                            `${ROOT_PATH}/ui/project/${encodeURIComponent(projectName)}/placement-groups`,
+                            `${ROOT_PATH}/ui/project/${encodeURIComponent(projectName)}/replicator/`,
+                          ]}
+                          title={getNavTitle("clustering")}
+                          iconName="cluster-host"
+                          label="Clustering"
+                          onOpen={() => {
+                            toggleAccordionNav("clustering");
+                          }}
+                          open={
+                            openNavMenus.includes("clustering") &&
+                            !menuCollapsed
+                          }
+                        >
+                          {[
+                            isClustered ? (
                               <SideNavigationItem key="members">
                                 <NavLink
                                   to={`${ROOT_PATH}/ui/cluster/members`}
@@ -631,88 +653,99 @@ const Navigation: FC = () => {
                                 >
                                   Members
                                 </NavLink>
-                              </SideNavigationItem>,
-                              <SideNavigationItem key="groups">
+                              </SideNavigationItem>
+                            ) : (
+                              <SideNavigationItem key="server">
                                 <NavLink
-                                  to={`${ROOT_PATH}/ui/cluster/groups`}
-                                  title="Groups"
+                                  to={`${ROOT_PATH}/ui/cluster/server`}
+                                  title="Server"
                                   onClick={softToggleMenu}
                                   className="accordion-nav-secondary"
                                 >
-                                  Groups
+                                  Server
                                 </NavLink>
-                              </SideNavigationItem>,
-                              <SideNavigationItem key="kubernetes">
-                                <NavLink
-                                  to={`${ROOT_PATH}/ui/kubernetes`}
-                                  title="Kubernetes"
-                                  onClick={softToggleMenu}
-                                  className="accordion-nav-secondary"
-                                >
-                                  Kubernetes
-                                </NavLink>
-                              </SideNavigationItem>,
-                              ...(hasClusterLinks
-                                ? [
-                                    <SideNavigationItem key="links">
-                                      <NavLink
-                                        to={`${ROOT_PATH}/ui/cluster/links`}
-                                        title="Links"
-                                        onClick={softToggleMenu}
-                                        className="accordion-nav-secondary"
-                                      >
-                                        Links
-                                      </NavLink>
-                                    </SideNavigationItem>,
-                                  ]
-                                : []),
-                              ...(hasPlacementGroups
-                                ? [
-                                    <SideNavigationItem key="placement">
-                                      <NavLink
-                                        to={`${ROOT_PATH}/ui/project/${encodeURIComponent(projectName)}/placement-groups`}
-                                        title={`Placement groups (${projectName})`}
-                                        onClick={softToggleMenu}
-                                        className="accordion-nav-secondary"
-                                      >
-                                        Placement
-                                      </NavLink>
-                                    </SideNavigationItem>,
-                                  ]
-                                : []),
-                              ...(hasReplicators
-                                ? [
-                                    <SideNavigationItem key="replicators">
-                                      <NavLink
-                                        to={`${ROOT_PATH}/ui/cluster/replicators`}
-                                        title="Replicators"
-                                        onClick={softToggleMenu}
-                                        activeUrlMatches={["/replicator/"]}
-                                        className="accordion-nav-secondary"
-                                      >
-                                        Replicators
-                                      </NavLink>
-                                    </SideNavigationItem>,
-                                  ]
-                                : []),
-                              ...(hasClusterRebalance || hasPlacementScriptlet
-                                ? [
-                                    <SideNavigationItem key="cluster-settings">
-                                      <NavLink
-                                        to={`${ROOT_PATH}/ui/cluster/settings`}
-                                        title="Cluster settings"
-                                        onClick={softToggleMenu}
-                                        className="accordion-nav-secondary"
-                                      >
-                                        Settings
-                                      </NavLink>
-                                    </SideNavigationItem>,
-                                  ]
-                                : []),
-                            ]}
-                          </NavAccordion>
-                        </SideNavigationItem>
-                      )}
+                              </SideNavigationItem>
+                            ),
+                            <SideNavigationItem key="groups">
+                              <NavLink
+                                to={`${ROOT_PATH}/ui/cluster/groups`}
+                                title="Cluster groups"
+                                onClick={softToggleMenu}
+                                className="accordion-nav-secondary"
+                              >
+                                Cluster groups
+                              </NavLink>
+                            </SideNavigationItem>,
+                            <SideNavigationItem key="kubernetes">
+                              <NavLink
+                                to={`${ROOT_PATH}/ui/kubernetes`}
+                                title="Kubernetes"
+                                onClick={softToggleMenu}
+                                className="accordion-nav-secondary"
+                              >
+                                Kubernetes
+                              </NavLink>
+                            </SideNavigationItem>,
+                            ...(hasClusterLinks
+                              ? [
+                                  <SideNavigationItem key="links">
+                                    <NavLink
+                                      to={`${ROOT_PATH}/ui/cluster/links`}
+                                      title="Links"
+                                      onClick={softToggleMenu}
+                                      className="accordion-nav-secondary"
+                                    >
+                                      Links
+                                    </NavLink>
+                                  </SideNavigationItem>,
+                                ]
+                              : []),
+                            ...(hasPlacementGroups
+                              ? [
+                                  <SideNavigationItem key="placement">
+                                    <NavLink
+                                      to={`${ROOT_PATH}/ui/project/${encodeURIComponent(projectName)}/placement-groups`}
+                                      title={`Placement groups (${projectName})`}
+                                      onClick={softToggleMenu}
+                                      className="accordion-nav-secondary"
+                                    >
+                                      Placement groups
+                                    </NavLink>
+                                  </SideNavigationItem>,
+                                ]
+                              : []),
+                            ...(hasReplicators
+                              ? [
+                                  <SideNavigationItem key="replicators">
+                                    <NavLink
+                                      to={`${ROOT_PATH}/ui/cluster/replicators`}
+                                      title="Replicators"
+                                      onClick={softToggleMenu}
+                                      activeUrlMatches={["/replicator/"]}
+                                      className="accordion-nav-secondary"
+                                    >
+                                      Replicators
+                                    </NavLink>
+                                  </SideNavigationItem>,
+                                ]
+                              : []),
+                            ...(hasClusterRebalance || hasPlacementScriptlet
+                              ? [
+                                  <SideNavigationItem key="cluster-settings">
+                                    <NavLink
+                                      to={`${ROOT_PATH}/ui/cluster/settings`}
+                                      title="Cluster settings"
+                                      onClick={softToggleMenu}
+                                      className="accordion-nav-secondary"
+                                    >
+                                      Settings
+                                    </NavLink>
+                                  </SideNavigationItem>,
+                                ]
+                              : []),
+                          ]}
+                        </NavAccordion>
+                      </SideNavigationItem>
                       {hasNetworkIntegrations && (
                         <SideNavigationItem>
                           <NavLink
@@ -728,22 +761,6 @@ const Navigation: FC = () => {
                               name="connected"
                             />{" "}
                             Interconnect
-                          </NavLink>
-                        </SideNavigationItem>
-                      )}
-                      {!isClustered && (
-                        <SideNavigationItem>
-                          <NavLink
-                            to={`${ROOT_PATH}/ui/server`}
-                            title="Server"
-                            onClick={softToggleMenu}
-                            activeUrlMatches={["/replicator/"]}
-                          >
-                            <Icon
-                              className="is-light p-side-navigation__icon"
-                              name="cluster-host"
-                            />{" "}
-                            Server
                           </NavLink>
                         </SideNavigationItem>
                       )}
@@ -766,6 +783,7 @@ const Navigation: FC = () => {
                             to={`${ROOT_PATH}/ui/warnings?status=new`}
                             title="Warnings"
                             onClick={softToggleMenu}
+                            activeUrlMatches={[`${ROOT_PATH}/ui/warnings`]}
                           >
                             <Icon
                               className="is-light p-side-navigation__icon"
@@ -807,11 +825,11 @@ const Navigation: FC = () => {
                               <SideNavigationItem key="/ui/permissions/groups">
                                 <NavLink
                                   to={`${ROOT_PATH}/ui/permissions/groups`}
-                                  title="Groups"
+                                  title="Auth groups"
                                   onClick={softToggleMenu}
                                   className="accordion-nav-secondary"
                                 >
-                                  Groups
+                                  Auth groups
                                 </NavLink>
                               </SideNavigationItem>,
                               <SideNavigationItem key="/ui/permissions/idp-groups">
@@ -1011,6 +1029,11 @@ const Navigation: FC = () => {
                   { "is-light": isLight },
                 )}
               >
+                <hr
+                  className={classnames("navigation-hr", {
+                    "is-light": isLight,
+                  })}
+                />
                 <ul
                   className={classnames(
                     "p-side-navigation__list sidenav-bottom-ul",
@@ -1019,23 +1042,19 @@ const Navigation: FC = () => {
                     },
                   )}
                 >
-                  <hr
-                    className={classnames("navigation-hr", {
-                      "is-light": isLight,
-                    })}
-                  />
                   {isAuthenticated && (
                     <SideNavigationItem>
-                      <div
-                        className="p-side-navigation__link"
-                        title={`${loggedInUserName}`}
+                      <NavLink
+                        to={`${ROOT_PATH}/ui/identity`}
+                        title={`${loggedInUserName} (${loggedInUserID})`}
+                        onClick={softToggleMenu}
                       >
                         <Icon
                           className="p-side-navigation__icon is-dark"
                           name={authIcon(authMethod)}
                         />
                         <div className="u-truncate">{loggedInUserName}</div>
-                      </div>
+                      </NavLink>
                     </SideNavigationItem>
                   )}
                   <SideNavigationItem>

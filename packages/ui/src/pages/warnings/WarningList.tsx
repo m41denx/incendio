@@ -1,62 +1,54 @@
 import { useState, useEffect, type FC } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Row,
   ScrollableTable,
-  useNotify,
-  Spinner,
   CustomLayout,
+  Notification,
+  Spinner,
 } from "@canonical/react-components";
-import { fetchWarnings } from "api/warnings";
-import { isoTimeToString } from "util/helpers";
-import { useQuery } from "@tanstack/react-query";
-import { queryKeys } from "util/queryKeys";
 import NotificationRow from "components/NotificationRow";
-import HelpLink from "components/HelpLink";
-import BulkDeleteWarningBtn from "pages/warnings/actions/BulkDeleteWarningBtn";
 import SelectableMainTable from "components/SelectableMainTable";
+import WarningExplanationTooltip from "pages/warnings/WarningExplanationTooltip";
 import PageHeader from "components/PageHeader";
-import WarningSearchFilter from "./WarningSearchFilter";
-import { useSearchParams } from "react-router-dom";
+import WarningSearchFilter from "pages/warnings/WarningSearchFilter";
+import BulkDeleteWarningBtn from "pages/warnings/actions/BulkDeleteWarningBtn";
+import { useWarnings } from "context/useWarnings";
 import type { LxdWarningSeverity, LxdWarningStatus } from "types/warning";
-import type { WarningFilters } from "util/warningFilter";
+import {
+  getWarningHeaders,
+  getWarningRows,
+  QUERY,
+  SEVERITY,
+  STATUS,
+  type WarningFilters,
+} from "util/warnings";
+import { useServerEntitlements } from "util/entitlements/server";
 import { useWarningListExtension } from "context/warningListExtension";
 
 const WarningList: FC = () => {
   const { columns: extraColumns = [] } = useWarningListExtension();
   const extraKey = (i: number) => `extension${i}`;
-  const notify = useNotify();
   const [selectedNames, setSelectedNames] = useState<string[]>([]);
   const [processingNames, setProcessingNames] = useState<string[]>([]);
   const [searchParams] = useSearchParams();
-
-  const {
-    data: warnings = [],
-    error,
-    isLoading,
-  } = useQuery({
-    queryKey: [queryKeys.warnings],
-    queryFn: async () => fetchWarnings(),
-    retry: false, // the api returns a 403 for users with limited permissions, surface the error right away
-  });
-
-  if (error) {
-    notify.failure("Loading warnings failed", error);
-  }
+  const { canViewWarnings } = useServerEntitlements();
+  const { data: warnings = [], isLoading } = useWarnings(canViewWarnings());
 
   const hasWarnings = isLoading || warnings.length > 0;
 
   const filters: WarningFilters = {
-    queries: searchParams.getAll("query").map((value) => value.toLowerCase()),
-    statuses: searchParams.getAll("status") as LxdWarningStatus[],
-    severities: searchParams.getAll("severity") as LxdWarningSeverity[],
+    queries: searchParams.getAll(QUERY).map((value) => value.toLowerCase()),
+    statuses: searchParams.getAll(STATUS) as LxdWarningStatus[],
+    severities: searchParams.getAll(SEVERITY) as LxdWarningSeverity[],
   };
 
   const filteredWarnings = warnings.filter((item) => {
     if (
       !filters.queries.every(
         (q) =>
-          item.type.toLowerCase().includes(q) ||
-          item.last_message.toLowerCase().includes(q),
+          item.type.toLowerCase().includes(q.toLowerCase()) ||
+          item.last_message.toLowerCase().includes(q.toLowerCase()),
       )
     ) {
       return false;
@@ -88,101 +80,48 @@ const WarningList: FC = () => {
     }
   }, [filteredWarnings]);
 
-  const headers = [
-    { content: "Type", sortKey: "type", className: "type" },
-    {
-      content: "Last message",
-      sortKey: "lastMessage",
-      className: "last_message",
-    },
-    { content: "Status", sortKey: "status", className: "status" },
-    { content: "Severity", sortKey: "severity", className: "severity" },
-    { content: "Count", sortKey: "count", className: "count u-align--right" },
-    { content: "Project", sortKey: "project", className: "project" },
-    ...extraColumns.map((c, i) => ({
-      content: c.header,
-      sortKey: c.sortValue ? extraKey(i) : undefined,
-    })),
-    { content: "First seen", sortKey: "firstSeen", className: "first_seen_at" },
-    { content: "Last seen", sortKey: "lastSeen", className: "last_seen_at" },
-  ];
+  const baseHeaders = getWarningHeaders();
+  const insertAt = baseHeaders.findIndex((h) => h.sortKey === "firstSeen");
+  const headers =
+    extraColumns.length > 0 && insertAt !== -1
+      ? [
+          ...baseHeaders.slice(0, insertAt),
+          ...extraColumns.map((c, i) => ({
+            content: c.header,
+            sortKey: c.sortValue ? extraKey(i) : undefined,
+          })),
+          ...baseHeaders.slice(insertAt),
+        ]
+      : baseHeaders;
 
-  const rows = filteredWarnings.map((warning) => {
-    return {
-      key: warning.uuid,
-      name: warning.uuid,
-      columns: [
-        {
-          content: warning.type,
-          role: "rowheader",
-          "aria-label": "Type",
-          className: "type",
-        },
-        {
-          content: warning.last_message,
-          role: "cell",
-          "aria-label": "Last message",
-          className: "last_message",
-        },
-        {
-          content: warning.status,
-          role: "cell",
-          "aria-label": "Status",
-          className: "status",
-        },
-        {
-          content: warning.severity,
-          role: "cell",
-          "aria-label": "Severity",
-          className: "severity",
-        },
-        {
-          content: warning.count,
-          role: "cell",
-          className: "count u-align--right",
-          "aria-label": "Count",
-        },
-        {
-          content: warning.project,
-          role: "cell",
-          className: "project u-align--center",
-          "aria-label": "Project",
-        },
-        ...extraColumns.map((c) => ({
-          content: c.cell(warning),
-          role: "cell",
-          "aria-label": c.header,
-        })),
-        {
-          content: isoTimeToString(warning.first_seen_at),
-          role: "cell",
-          "aria-label": "First seen",
-          className: "first_seen_at",
-        },
-        {
-          content: isoTimeToString(warning.last_seen_at),
-          role: "cell",
-          "aria-label": "Last seen",
-          className: "last_seen_at",
-        },
-      ],
-      sortData: {
-        type: warning.type,
-        lastMessage: warning.last_message.toLowerCase(),
-        status: warning.status,
-        severity: warning.severity,
-        count: warning.count,
-        project: warning.project.toLowerCase(),
-        firstSeen: warning.first_seen_at,
-        lastSeen: warning.last_seen_at,
-        ...Object.fromEntries(
-          extraColumns.flatMap((c, i) =>
-            c.sortValue ? [[extraKey(i), c.sortValue(warning)]] : [],
-          ),
-        ),
-      },
-    };
-  });
+  const baseRows = getWarningRows(filteredWarnings);
+  const rows =
+    extraColumns.length > 0 && insertAt !== -1
+      ? baseRows.map((row, rowIndex) => {
+          const warning = filteredWarnings[rowIndex];
+          const cols = row.columns ?? [];
+          return {
+            ...row,
+            columns: [
+              ...cols.slice(0, insertAt),
+              ...extraColumns.map((c) => ({
+                content: c.cell(warning),
+                role: "cell" as const,
+                "aria-label": c.header,
+              })),
+              ...cols.slice(insertAt),
+            ],
+            sortData: {
+              ...row.sortData,
+              ...Object.fromEntries(
+                extraColumns.flatMap((c, i) =>
+                  c.sortValue ? [[extraKey(i), c.sortValue(warning)]] : [],
+                ),
+              ),
+            },
+          };
+        })
+      : baseRows;
 
   return (
     <CustomLayout
@@ -192,12 +131,7 @@ const WarningList: FC = () => {
         <PageHeader>
           <PageHeader.Left>
             <PageHeader.Title>
-              <HelpLink
-                docPath="/howto/troubleshoot/"
-                title="Learn more about troubleshooting"
-              >
-                Warnings
-              </HelpLink>
+              <WarningExplanationTooltip>Warnings</WarningExplanationTooltip>
             </PageHeader.Title>
             {hasWarnings && selectedNames.length === 0 && (
               <PageHeader.Search>
@@ -222,35 +156,44 @@ const WarningList: FC = () => {
       }
     >
       <NotificationRow />
-      <Row>
-        <ScrollableTable
-          dependencies={[filteredWarnings]}
-          tableId="warning-table"
-          belowIds={["status-bar"]}
-        >
-          <SelectableMainTable
-            id="warning-table"
-            headers={headers}
-            rows={rows}
-            paginate={30}
-            sortable
-            className="warnings-table"
-            emptyStateMsg={
-              isLoading ? (
-                <Spinner className="u-loader" text="Loading warnings..." />
-              ) : (
-                "No data to display"
-              )
-            }
-            itemName="warning"
-            parentName="server"
-            selectedNames={selectedNames}
-            setSelectedNames={setSelectedNames}
-            filteredNames={rows.map((item) => item.name)}
-            disabledNames={processingNames}
-          />
-        </ScrollableTable>
-      </Row>
+      {canViewWarnings() ? (
+        <Row>
+          <ScrollableTable
+            dependencies={[filteredWarnings]}
+            tableId="warning-table"
+            belowIds={["status-bar"]}
+          >
+            <SelectableMainTable
+              id="warning-table"
+              headers={headers}
+              rows={rows}
+              paginate={30}
+              sortable
+              className="warnings-table"
+              emptyStateMsg={
+                isLoading ? (
+                  <Spinner className="u-loader" text="Loading warnings..." />
+                ) : (
+                  "No warnings found matching this search"
+                )
+              }
+              itemName="warning"
+              parentName="server"
+              selectedNames={selectedNames}
+              setSelectedNames={setSelectedNames}
+              filteredNames={filteredWarnings.map((warning) => warning.uuid)}
+              disabledNames={processingNames}
+              responsive
+            />
+          </ScrollableTable>
+        </Row>
+      ) : (
+        <Row>
+          <Notification severity="caution" title="Restricted permissions">
+            You do not have permission to view warnings.
+          </Notification>
+        </Row>
+      )}
     </CustomLayout>
   );
 };

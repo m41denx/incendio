@@ -61,7 +61,7 @@ export const fetchInstance = async (
   name: string,
   project: string,
   isFineGrained: boolean | null,
-  hasSelectiveRecursion: boolean,
+  hasSelectiveRecursion = false,
 ): Promise<LxdInstance> => {
   const params = new URLSearchParams();
   params.set("project", project);
@@ -131,7 +131,7 @@ export const deleteInstanceNVRAMVariable = async (
 export const fetchInstances = async (
   project: string | null,
   isFineGrained: boolean | null,
-  hasSelectiveRecursion: boolean,
+  hasSelectiveRecursion = false,
   filter?: string,
 ): Promise<LxdInstance[]> => {
   const params = new URLSearchParams();
@@ -759,7 +759,7 @@ export const fetchInstancePreview = async (
 
   return new Promise((resolve, reject) => {
     fetch(
-      `/1.0/instances/${encodeURIComponent(instance.name)}/console?${params.toString()}`,
+      `${ROOT_PATH}/1.0/instances/${encodeURIComponent(instance.name)}/console?${params.toString()}`,
     )
       .then(handleBlobResponse)
       .then((data) => {

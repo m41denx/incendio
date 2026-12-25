@@ -95,6 +95,7 @@ const LoadBalancersTable: FC<Props> = ({ network, loadBalancers, project }) => {
 
     return {
       key: loadBalancer.listen_address,
+      className: "u-row",
       columns: [
         {
           content: (

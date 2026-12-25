@@ -9,7 +9,7 @@ import {
 import { useFormik } from "formik";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import BaseLayout from "components/BaseLayout";
-import HelpLink from "components/HelpLink";
+import LoadBalancerExplanationTooltip from "pages/networks/LoadBalancerExplanationTooltip";
 import FormFooterLayout from "components/forms/FormFooterLayout";
 import { useEventQueue } from "context/eventQueue";
 import { useNetwork } from "context/useNetworks";
@@ -77,6 +77,13 @@ const CreateLoadBalancer: FC = () => {
     return "";
   };
 
+  const renderListenAddress = (listenAddress?: string) => {
+    if (listenAddress === "0.0.0.0" || listenAddress === "::") {
+      return "";
+    }
+    return listenAddress;
+  };
+
   const invalidateCache = () => {
     queryClient.invalidateQueries({
       queryKey: [
@@ -91,13 +98,18 @@ const CreateLoadBalancer: FC = () => {
 
   const onSuccess = (listenAddress?: string) => {
     invalidateCache();
-    toastNotify.success(`Load balancer ${listenAddress} created.`);
+    toastNotify.success(
+      `Load balancer ${renderListenAddress(listenAddress)} created.`,
+    );
   };
 
   const onFailure = (e: unknown, listenAddress?: string) => {
     invalidateCache();
     formik.setSubmitting(false);
-    toastNotify.failure(`Creation of load balancer ${listenAddress} failed`, e);
+    toastNotify.failure(
+      `Creation of load balancer ${renderListenAddress(listenAddress)} failed`,
+      e,
+    );
   };
 
   const formik = useFormik<LoadBalancerFormValues>({
@@ -155,7 +167,7 @@ const CreateLoadBalancer: FC = () => {
 
           if (operation?.metadata.id) {
             toastNotify.info(
-              `Creation of load balancer ${formik.values.listenAddress} has started.`,
+              `Creation of load balancer ${renderListenAddress(formik.values.listenAddress)} has started.`,
             );
             eventQueue.set(
               operation.metadata.id,
@@ -179,12 +191,9 @@ const CreateLoadBalancer: FC = () => {
   return (
     <BaseLayout
       title={
-        <HelpLink
-          docPath="/howto/network_load_balancers/"
-          title="Learn more about load balancers"
-        >
+        <LoadBalancerExplanationTooltip>
           Create a load balancer
-        </HelpLink>
+        </LoadBalancerExplanationTooltip>
       }
       contentClassName="create-load-balancer"
     >

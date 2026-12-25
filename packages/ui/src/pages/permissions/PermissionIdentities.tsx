@@ -9,6 +9,7 @@ import {
   CustomLayout,
   NotificationConsumer,
 } from "@canonical/react-components";
+import EditIdentityGroupsBtn from "./actions/EditIdentityGroupsBtn";
 import SelectableMainTable from "components/SelectableMainTable";
 import SelectedTableNotification from "components/SelectedTableNotification";
 import { useEffect, useState, type FC } from "react";
@@ -16,29 +17,34 @@ import { useSearchParams } from "react-router-dom";
 import useSortTableData from "util/useSortTableData";
 import PermissionIdentitiesFilter, {
   AUTH_METHOD_FILTER,
-  isSystemIdentity,
   QUERY,
   SYSTEM_IDENTITIES,
   type PermissionIdentitiesFilterType,
 } from "./PermissionIdentitiesFilter";
 import { useSettings } from "context/useSettings";
-import EditIdentityGroupsBtn from "./actions/EditIdentityGroupsBtn";
 import usePanelParams, { panels } from "util/usePanelParams";
 import PageHeader from "components/PageHeader";
-import HelpLink from "components/HelpLink";
+import EditIdentityPanel from "./panels/EditIdentityPanel";
+import PermissionIdentityExplanationTooltip from "pages/permissions/PermissionIdentityExplanationTooltip";
 import EditIdentityGroupsPanel from "./panels/EditIdentityGroupsPanel";
 import Tag from "components/Tag";
 import BulkDeleteIdentitiesBtn from "./actions/BulkDeleteIdentitiesBtn";
 import DeleteIdentityBtn from "./actions/DeleteIdentityBtn";
 import { useSupportedFeatures } from "context/useSupportedFeatures";
-import { isUnrestricted, pluralize } from "util/helpers";
+import { pluralize } from "util/helpers";
+import { isLegacyIdentity, isSystemIdentity } from "util/identity";
 import { useIdentities } from "context/useIdentities";
 import { useIdentityEntitlements } from "util/entitlements/identities";
-import { getIdentityName } from "util/permissionIdentities";
-import CreateTLSIdentity from "pages/permissions/CreateTLSIdentity";
+import {
+  getIdentityIconType,
+  getIdentityName,
+} from "util/permissionIdentities";
+import CreateIdentity from "pages/permissions/CreateIdentity";
 import PermissionIdentitiesActions from "pages/permissions/PermissionIdentitiesActions";
 import ResourceLabel from "components/ResourceLabel";
-import type { ResourceIconType } from "components/ResourceIcon";
+import IdentityExpiration from "pages/permissions/IdentityExpiration";
+import IdentityAdditionalIdpGroups from "pages/permissions/IdentityAdditionalIdpGroups";
+import IdentityTypeChip from "pages/permissions/IdentityTypeChip";
 
 const PermissionIdentities: FC = () => {
   const notify = useNotify();
@@ -69,14 +75,22 @@ const PermissionIdentities: FC = () => {
   const headers = [
     { content: "Name", className: "name", sortKey: "name" },
     { content: "ID", sortKey: "id", className: "identity-id" },
-    { content: "Auth method", sortKey: "authmethod", className: "auth-method" },
-    { content: "Type", sortKey: "type", className: "identity-type" },
+    { content: "Expires", sortKey: "expires", className: "expires" },
+    {
+      content: "Type",
+      sortKey: "type",
+      className: "type",
+    },
     {
       content: "Groups",
       sortKey: "groups",
       className: "u-align--right group-count",
     },
-    { "aria-label": "Actions", className: "u-align--right actions" },
+    {
+      "aria-label": "Actions",
+      className: "u-align--right actions",
+      heading: "Actions",
+    },
   ];
 
   const filters: PermissionIdentitiesFilterType = {
@@ -93,8 +107,8 @@ const PermissionIdentities: FC = () => {
     if (
       !filters.queries.every(
         (q) =>
-          getIdentityName(identity).toLowerCase().includes(q) ||
-          identity.id.toLowerCase().includes(q),
+          getIdentityName(identity).toLowerCase().includes(q.toLowerCase()) ||
+          identity.id.toLowerCase().includes(q.toLowerCase()),
       )
     ) {
       return false;
@@ -116,17 +130,20 @@ const PermissionIdentities: FC = () => {
 
   const rows = filteredIdentities.map((identity) => {
     const isLoggedInIdentity = settings?.auth_user_name === identity.id;
-    const openGroupPanelForIdentity = () => {
-      panelParams.openIdentityGroups(identity.id);
+    const openEditIdentityPanel = () => {
+      panelParams.openEditIdentity(identity.id);
       setSelectedIdentityIds([identity.id]);
     };
 
     const getGroupLink = () => {
       if (canEditIdentity(identity)) {
         return (
-          <Button appearance="link" dense onClick={openGroupPanelForIdentity}>
-            {identity.groups?.length || 0}
-          </Button>
+          <>
+            <Button appearance="link" dense onClick={openEditIdentityPanel}>
+              {identity.groups?.length || 0}
+            </Button>
+            <IdentityAdditionalIdpGroups identity={identity} />
+          </>
         );
       }
 
@@ -136,95 +153,83 @@ const PermissionIdentities: FC = () => {
       return (
         <div title={identity.groups?.length ? groupsTitle : ""}>
           {identity.groups?.length || 0}
+          <IdentityAdditionalIdpGroups identity={identity} />
         </div>
       );
     };
     const name = getIdentityName(identity);
 
-    const getType = (): ResourceIconType => {
-      if (identity.type.startsWith("Client certificate")) {
-        return "certificate";
-      }
-      if (identity.type.startsWith("OIDC client")) {
-        return "oidc-identity";
-      }
-      if (identity.type.startsWith("Server certificate")) {
-        return "cluster-member";
-      }
-      if (identity.type.startsWith("Metrics certificate")) {
-        return "metric";
-      }
-      return "certificate";
-    };
-
     return {
       key: identity.id,
-      name: isUnrestricted(identity) ? "" : identity.id,
+      name: isLegacyIdentity(identity) ? "" : identity.id,
       className: "u-row",
       columns: [
         {
           content: (
             <>
-              <ResourceLabel type={getType()} value={name} />{" "}
+              <ResourceLabel
+                type={getIdentityIconType(identity.type)}
+                value={name}
+              />{" "}
               <Tag isVisible={isLoggedInIdentity}>You</Tag>
             </>
           ),
           role: "rowheader",
           "aria-label": "Name",
-          className: "u-truncate",
+          className: "u-truncate name",
           title: name,
         },
         {
           content: identity.id,
           role: "cell",
           "aria-label": "ID",
-          className: "u-truncate identity-id",
+          className: "u-truncate",
           title: identity.id,
         },
         {
-          content: identity.authentication_method.toUpperCase(),
+          content: <IdentityExpiration identity={identity} />,
           role: "cell",
-          "aria-label": "Auth method",
-          className: "auth-method",
+          "aria-label": "Expires",
+          className: "expires",
         },
         {
-          content: identity.type,
+          content: <IdentityTypeChip identity={identity} />,
           role: "cell",
           "aria-label": "Type",
-          className: "u-truncate identity-type",
+          className: "type",
         },
         {
-          content: getGroupLink(),
+          content: isLegacyIdentity(identity) ? "-" : getGroupLink(),
           role: "cell",
           className: "u-align--right group-count",
           "aria-label": "Groups for this identity",
         },
         {
-          content: !isUnrestricted(identity) && (
+          content: !isLegacyIdentity(identity) && (
             <>
               <Button
                 appearance="base"
                 className="u-no-margin--bottom"
                 hasIcon
                 dense
-                onClick={openGroupPanelForIdentity}
+                onClick={openEditIdentityPanel}
                 type="button"
-                aria-label="Manage groups"
+                aria-label="Edit identity"
                 title={
-                  canEditIdentity()
-                    ? "Manage groups"
+                  canEditIdentity(identity)
+                    ? "Edit identity"
                     : "You do not have permission to modify this identity"
                 }
                 disabled={!canEditIdentity(identity)}
               >
-                <Icon name="user-group" />
+                <Icon name="edit" />
               </Button>
               {hasAccessManagementTLS && (
                 <DeleteIdentityBtn identity={identity} />
               )}
             </>
           ),
-          className: "actions u-align--right",
+          className: "u-align--right actions",
           role: "cell",
           "aria-label": "Actions",
         },
@@ -232,8 +237,8 @@ const PermissionIdentities: FC = () => {
       sortData: {
         id: identity.id,
         name: name.toLowerCase(),
-        authentication_method: identity.authentication_method,
-        type: identity.type,
+        type: identity.type.toLowerCase(),
+        expires: identity.expires_at ?? "",
         groups: identity.groups?.length || 0,
       },
     };
@@ -245,12 +250,16 @@ const PermissionIdentities: FC = () => {
   });
 
   const fineGrainedIdentities = identities.filter((identity) => {
-    return !isUnrestricted(identity);
+    return !isLegacyIdentity(identity);
   });
 
   if (isLoading) {
     return <Spinner className="u-loader" text="Loading..." isMainComponent />;
   }
+
+  const editedIdentity = identities.find(
+    (identity) => identity.id === panelParams.identity,
+  );
 
   const getTablePaginationDescription = () => {
     // This is needed because TablePagination does not cater for plural identity
@@ -284,12 +293,9 @@ const PermissionIdentities: FC = () => {
           <PageHeader>
             <PageHeader.Left>
               <PageHeader.Title>
-                <HelpLink
-                  docPath="/explanation/authorization"
-                  title="Learn more about permissions"
-                >
+                <PermissionIdentityExplanationTooltip>
                   Identities
-                </HelpLink>
+                </PermissionIdentityExplanationTooltip>
               </PageHeader.Title>
               {!selectedIdentityIds.length && !panelParams.panel && (
                 <PageHeader.Search>
@@ -310,7 +316,7 @@ const PermissionIdentities: FC = () => {
             </PageHeader.Left>
             <PageHeader.BaseActions>
               <PermissionIdentitiesActions
-                openPanel={panelParams.openCreateTLSIdentity}
+                openPanel={panelParams.openCreateIdentity}
               />
             </PageHeader.BaseActions>
           </PageHeader>
@@ -341,6 +347,7 @@ const PermissionIdentities: FC = () => {
                 headers={headers}
                 rows={sortedRows}
                 sortable
+                responsive
                 emptyStateMsg="No identities found matching this search"
                 onUpdateSort={updateSort}
                 itemName="identity"
@@ -357,11 +364,19 @@ const PermissionIdentities: FC = () => {
           </ScrollableTable>
         </Row>
       </CustomLayout>
-      <CreateTLSIdentity />
+      <CreateIdentity />
 
       {panelParams.panel === panels.identityGroups && (
         <EditIdentityGroupsPanel
           identities={selectedIdentities}
+          onClose={() => {
+            setSelectedIdentityIds([]);
+          }}
+        />
+      )}
+      {panelParams.panel === panels.editIdentity && editedIdentity && (
+        <EditIdentityPanel
+          identity={editedIdentity}
           onClose={() => {
             setSelectedIdentityIds([]);
           }}

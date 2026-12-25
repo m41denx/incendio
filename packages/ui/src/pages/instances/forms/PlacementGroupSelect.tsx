@@ -9,6 +9,7 @@ import type { CustomSelectOption } from "@canonical/react-components/dist/compon
 import { useProfiles } from "context/useProfiles";
 import { ROOT_PATH } from "util/rootPath";
 import { useSupportedFeatures } from "context/useSupportedFeatures";
+import PlacementGroupExplanationTooltip from "pages/placement-groups/PlacementGroupExplanationTooltip";
 
 interface Props {
   value?: string;
@@ -120,7 +121,7 @@ const PlacementGroupSelect: FC<Props> = ({
     return (
       <>
         {!isCreateInstance &&
-          "Update does not move the instance. Changed placement policy applies only to future Incus scheduling events such as evacuation."}
+          "Update does not move the instance. Changed placement policy applies only to future Incus scheduling events such as evacuation. "}
         <>Manage {placementGroupLink(2)} for this project.</>
       </>
     );
@@ -129,7 +130,11 @@ const PlacementGroupSelect: FC<Props> = ({
   return (
     <CustomSelect
       id="placementGroup"
-      label="Placement group"
+      label={
+        <PlacementGroupExplanationTooltip>
+          Placement group
+        </PlacementGroupExplanationTooltip>
+      }
       wrapperClassName="select-input"
       dropdownClassName="placement-group-dropdown"
       selectRef={ref}

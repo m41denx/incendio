@@ -93,7 +93,7 @@ const SelectableMainTable: FC<Props> = ({
         <>
           <CheckboxInput
             label={<div className="u-off-screen">Select all</div>}
-            labelClassName="multiselect-checkbox"
+            className="multiselect-checkbox"
             checked={isAllSelected}
             indeterminate={isSomeSelected && !isAllSelected}
             onChange={isSomeSelected ? selectNone : selectPage}
@@ -186,7 +186,7 @@ const SelectableMainTable: FC<Props> = ({
             label={
               <div className="u-off-screen">Select {row.name ?? "row"}</div>
             }
-            labelClassName="u-no-margin--bottom"
+            className="u-no-margin--bottom"
             checked={isRowSelected}
             onChange={toggleRow}
             disabled={isRowDisabled || !row.name || disableSelect}

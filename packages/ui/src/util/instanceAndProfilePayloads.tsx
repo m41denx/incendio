@@ -19,6 +19,7 @@ import type {
   SecurityPoliciesFormValues,
   SnapshotFormValues,
   SshKeyFormValues,
+  UserKeysFormValues,
   InstanceDetailsFormValues,
 } from "types/forms/instanceAndProfile";
 import type { LxdProfile } from "types/profile";
@@ -43,6 +44,18 @@ import {
   CREDENTIAL_PREFIXES,
   type CredentialPropertyFormValues,
 } from "components/forms/CredentialPropertiesForm";
+import {
+  anchorUserKeys,
+  isIncompleteUserKey,
+  parseUserKeys,
+  toFullUserKey,
+  USER_KEY_PREFIX,
+} from "util/userKeys";
+
+const INSTANCE_AND_PROFILE_SKIP_PREFIXES = [
+  "cloud-init.ssh-keys.",
+  USER_KEY_PREFIX,
+];
 
 export const getInstancePayload = (
   instance: LxdInstance,
@@ -62,7 +75,6 @@ export const getInstancePayload = (
     ...instanceEditDetailPayload(values),
     devices: formDeviceToPayload(values.devices),
     config: {
-      ...instanceEditConfigPayload(values),
       ...resourceLimitsPayload(values),
       ...securityPoliciesPayload(values),
       ...snapshotsPayload(values),
@@ -73,8 +85,16 @@ export const getInstancePayload = (
       ...bootPayload(values),
       ...cloudInitPayload(values),
       ...sshKeyPayload(values),
-      ...getUnhandledKeyValues(instance.config, handledConfigKeys),
-      ...userPropertiesPayload(instance.config, values),
+      ...getUnhandledKeyValues(
+        instance.config,
+        handledConfigKeys,
+        INSTANCE_AND_PROFILE_SKIP_PREFIXES,
+      ),
+      ...userKeysPayload(values),
+      ...(hasUserPropertiesChanged(instance.config, values.userProperties)
+        ? userPropertiesPayload(instance.config, values)
+        : {}),
+      ...instanceEditConfigPayload(values),
       ...credentialPropertiesPayload(instance.config, values),
     },
     ...getUnhandledKeyValues(instance, handledKeys),
@@ -207,7 +227,7 @@ export const memoryLimitToPayload = (
   if (typeof memoryLimit === "string") {
     return memoryLimit;
   }
-  if (!memoryLimit?.value) {
+  if (!memoryLimit?.value && memoryLimit?.value !== 0) {
     return undefined;
   }
   return `${memoryLimit.value}${memoryLimit.unit}`;
@@ -391,6 +411,24 @@ export const sshKeyPayload = (values: SshKeyFormValues) => {
   return result;
 };
 
+const hasUserPropertiesChanged = (
+  config: Record<string, string | undefined>,
+  userProperties?: UserPropertyFormValues[],
+): boolean => {
+  if (!userProperties) {
+    return false;
+  }
+  const initial = userPropertiesFromConfig(config);
+  if (userProperties.length !== initial.length) {
+    return true;
+  }
+  return initial.some(
+    ([key, value], index) =>
+      userProperties[index]?.name !== key ||
+      userProperties[index]?.value !== value,
+  );
+};
+
 export const userPropertiesPayload = (
   config: Record<string, string | undefined>,
   values: EditInstanceFormValues,
@@ -403,8 +441,7 @@ export const userPropertiesPayload = (
       .map(([k]) => [k, undefined]),
   );
 
-  const userProperties = values.userProperties;
-  userProperties.forEach((item: UserPropertyFormValues) => {
+  (values.userProperties ?? []).forEach((item: UserPropertyFormValues) => {
     result[item.name] = item.value;
   });
   return result;
@@ -432,6 +469,18 @@ export const credentialPropertiesPayload = (
   return result;
 };
 
+export const userKeysPayload = (values: UserKeysFormValues) => {
+  const result: Record<string, string | undefined> = {};
+
+  values.user_keys?.forEach((record) => {
+    if (!isIncompleteUserKey(record)) {
+      result[toFullUserKey(record.key)] = record.value;
+    }
+  });
+
+  return result;
+};
+
 export const getUnhandledKeyValues = (
   item:
     | LxdConfigPair
@@ -440,11 +489,13 @@ export const getUnhandledKeyValues = (
     | LxdProject
     | LxdStorageVolume,
   handledKeys: Set<string>,
+  skipPrefixes: string[] = ["cloud-init.ssh-keys."],
 ) => {
   return Object.fromEntries(
     Object.entries(item).filter(
       ([key]) =>
-        !handledKeys.has(key) && !key.startsWith("cloud-init.ssh-keys."),
+        !handledKeys.has(key) &&
+        !skipPrefixes.some((prefix) => key.startsWith(prefix)),
     ),
   );
 };
@@ -460,7 +511,6 @@ export const getProfilePayload = (
     ...profileDetailPayload(values),
     devices: formDeviceToPayload(values.devices),
     config: {
-      ...profileDetailConfigPayload(values),
       ...resourceLimitsPayload(values),
       ...securityPoliciesPayload(values),
       ...snapshotsPayload(values),
@@ -471,7 +521,13 @@ export const getProfilePayload = (
       ...bootPayload(values),
       ...cloudInitPayload(values),
       ...sshKeyPayload(values),
-      ...getUnhandledKeyValues(profile.config, handledConfigKeys),
+      ...userKeysPayload(values),
+      ...profileDetailConfigPayload(values),
+      ...getUnhandledKeyValues(
+        profile.config,
+        handledConfigKeys,
+        INSTANCE_AND_PROFILE_SKIP_PREFIXES,
+      ),
     },
     ...getUnhandledKeyValues(profile, handledKeys),
   };
@@ -510,8 +566,11 @@ const getInstanceSource = (
   hasImageRegistries: boolean,
 ) => {
   if (values.image?.registryName && hasImageRegistries) {
+    const alias = values.image?.aliases.split(",")[0];
+    const fingerprint = values.image?.fingerprint;
     return {
-      alias: values.image?.aliases.split(",")[0],
+      fingerprint: fingerprint,
+      alias: fingerprint ? undefined : alias,
       mode: "pull",
       image_registry: values.image?.registryName,
       type: "image",
@@ -737,5 +796,6 @@ const getEditValues = (
     cloud_init_ssh_keys: parseSshKeys(item),
     userProperties: userProperties,
     credentialProperties: credentialProperties,
+    user_keys: anchorUserKeys(parseUserKeys(item)),
   };
 };

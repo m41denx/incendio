@@ -14,6 +14,7 @@ import {
 } from "@canonical/react-components";
 import { useFormik } from "formik";
 import * as Yup from "yup";
+import { userKeysValidation } from "util/userKeys";
 import { createInstance, startInstance } from "api/instances";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "util/queryKeys";
@@ -28,6 +29,7 @@ import {
 } from "react-router-dom";
 import type { LxdInstance, InstanceIconType } from "types/instance";
 import InstanceCreateDetailsForm from "pages/instances/forms/InstanceCreateDetailsForm";
+import InstanceExplanationTooltip from "pages/instances/InstanceExplanationTooltip";
 import type { FormDevice } from "types/formDevice";
 import { deduplicateName, remoteImageToIsoDevice } from "util/formDevices";
 import SecurityPoliciesForm from "components/forms/SecurityPoliciesForm";
@@ -90,6 +92,7 @@ import {
   ociPayload,
   rawConfigPayload,
   sshKeyPayload,
+  userKeysPayload,
   instanceDetailPayload,
   formDeviceToPayload,
 } from "util/instanceAndProfilePayloads";
@@ -104,6 +107,8 @@ import {
   ISO_VOLUME_NAME,
   ISO_VOLUME_TYPE,
 } from "util/devices";
+import { getInstancesUrl } from "util/projects";
+import type { MemoryLimit } from "types/limits";
 
 interface PresetFormState {
   retryFormValues?: CreateInstanceFormValues;
@@ -133,6 +138,12 @@ const CreateInstance: FC = () => {
   const InstanceSchema = Yup.object().shape({
     name: instanceNameValidation(project, controllerState).optional(),
     instanceType: Yup.string().required("Instance type is required"),
+    limits_memory: Yup.mixed<MemoryLimit>().test(
+      "non-zero",
+      "Limit must be greater than 0",
+      (memory) => memory?.value !== 0,
+    ),
+    user_keys: userKeysValidation,
   });
 
   const updateFormHeight = () => {
@@ -235,7 +246,7 @@ const CreateInstance: FC = () => {
       <InstanceRichChip instanceName={instanceName} projectName={project} />
     );
 
-    // only send a second request to start the instance if the lxd version does not support the instance_create_start api extension
+    // only send a second request to start the instance if the server does not support the instance_create_start api extension
     if (shouldStart && !hasInstanceCreateStart) {
       notifyCreatedNowStarting(instanceLink);
       startInstance({
@@ -292,13 +303,8 @@ const CreateInstance: FC = () => {
     }
 
     const formUrl = location.pathname + location.search;
-    navigate(
-      `${ROOT_PATH}/ui/project/${encodeURIComponent(project)}/instances`,
-    );
+    navigate(getInstancesUrl(project));
 
-    // NOTE: for lxd version that has the instance_create_start api extension
-    // we can create and start the instance in one go by setting the 'start' property to true
-    // we still need to keep the old way of create and start instances since users may be using an older version of lxd
     const instancePayload = {
       ...instance,
       start: hasInstanceCreateStart ? shouldStart : undefined,
@@ -348,6 +354,7 @@ const CreateInstance: FC = () => {
       profiles: ["default"],
       devices: [],
       cloud_init_ssh_keys: [],
+      user_keys: [],
       readOnly: false,
       entityType: "instance",
       isCreating: true,
@@ -439,6 +446,7 @@ const CreateInstance: FC = () => {
         ...bootPayload(values),
         ...cloudInitPayload(values),
         ...sshKeyPayload(values),
+        ...userKeysPayload(values),
         ...(values.placementGroup && {
           [PLACEMENT_GROUP_KEY]: values.placementGroup,
         }),
@@ -453,7 +461,7 @@ const CreateInstance: FC = () => {
     setSection(newItem);
   };
 
-  function getYaml() {
+  const getYaml = () => {
     if (
       location.state?.retryFormSection === YAML_CONFIGURATION &&
       formik.values.yaml
@@ -462,7 +470,7 @@ const CreateInstance: FC = () => {
     }
     const payload = getPayload(formik.values);
     return objectToYaml(payload);
-  }
+  };
 
   const diskError = hasDiskError(formik);
   const networkError = hasNetworkError(formik);
@@ -470,7 +478,14 @@ const CreateInstance: FC = () => {
     !formik.isValid || !formik.values.image || diskError || networkError;
 
   return (
-    <BaseLayout title="Create an instance" contentClassName="create-instance">
+    <BaseLayout
+      title={
+        <InstanceExplanationTooltip isConfigVariant>
+          Create an instance
+        </InstanceExplanationTooltip>
+      }
+      contentClassName="create-instance"
+    >
       <Form onSubmit={formik.handleSubmit} className="form">
         {section !== YAML_CONFIGURATION && (
           <InstanceFormMenu
@@ -571,10 +586,7 @@ const CreateInstance: FC = () => {
         <Button
           appearance="base"
           onClick={async () =>
-            navigate(
-              location.state?.cancelLocation ??
-                `${ROOT_PATH}/ui/project/${encodeURIComponent(project)}/instances`,
-            )
+            navigate(location.state?.cancelLocation ?? getInstancesUrl(project))
           }
         >
           Cancel

@@ -1,8 +1,6 @@
-import type { ReactNode } from "react";
 import type { LxdInstance } from "types/instance";
-import type { LxdOperation, LxdOperationResponse } from "types/operation";
+import type { LxdOperation, LxdOperationStatus } from "types/operation";
 import type { LxdEvent } from "types/event";
-import { InstanceRichChip } from "pages/instances/InstanceRichChip";
 
 // Extracts entity URLs from an operation, considering renaming operations where the original_entity_url is returned.
 export const getOperationEntityUrls = (
@@ -124,20 +122,16 @@ export const isCreatingInstance = (operation: LxdOperation): boolean => {
   return operation.description === "Creating instance";
 };
 
-export const instanceLinkFromOperation = (args: {
-  operation?: LxdOperationResponse;
-  project?: string;
-}): ReactNode | undefined => {
-  const { operation, project } = args;
-  const instanceName = getInstanceName(operation?.metadata);
-  if (!instanceName) {
-    return;
-  }
-  return (
-    <InstanceRichChip
-      instanceName={instanceName}
-      projectName={project || "default"}
-    />
+export const countByStatus = (
+  children: LxdOperation[],
+): Partial<Record<LxdOperationStatus, number>> => {
+  return children.reduce<Partial<Record<LxdOperationStatus, number>>>(
+    (statusCount, childOperation) => {
+      statusCount[childOperation.status] =
+        (statusCount[childOperation.status] ?? 0) + 1;
+      return statusCount;
+    },
+    {},
   );
 };
 
@@ -159,4 +153,13 @@ export const findOperation = (
     }
     return false;
   });
+};
+
+export const getIconNameForStatus = (status: LxdOperationStatus) => {
+  return {
+    Cancelled: "status-failed-small",
+    Failure: "status-failed-small",
+    Running: "status-in-progress-small",
+    Success: "status-succeeded-small",
+  }[status];
 };

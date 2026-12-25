@@ -1,10 +1,13 @@
-import type { LxdProject, ProjectReplicaMode } from "types/project";
-import { slugify } from "./slugify";
-import { ROOT_PATH } from "util/rootPath";
 import { updateProjectReplicaMode } from "api/projects";
 import { waitForOperation } from "api/operations";
+import { ALL_INSTANCES_LIST_URL } from "util/instances";
+import { pluralize } from "util/helpers";
+import { ROOT_PATH } from "util/rootPath";
+import { slugify } from "util/slugify";
+import type { LxdProject, ProjectReplicaMode } from "types/project";
 
 export const ALL_PROJECTS = "All projects";
+export const ALL_PROJECTS_OVERVIEW_PATH = `${ROOT_PATH}/ui/all-projects/overview`;
 
 export const storageTabs: string[] = [
   "Pools",
@@ -23,15 +26,31 @@ export const projectSubpages = [
   "storage",
   "operations",
   "configuration",
+  "overview",
 ];
+
+export const getOverviewUrl = (projectName: string): string => {
+  if (projectName === ALL_PROJECTS) {
+    return ALL_PROJECTS_OVERVIEW_PATH;
+  }
+  return `${ROOT_PATH}/ui/project/${encodeURIComponent(projectName)}/overview`;
+};
+
+export const getInstancesUrl = (projectName: string): string => {
+  if (projectName === ALL_PROJECTS) {
+    return ALL_INSTANCES_LIST_URL;
+  }
+  return `${ROOT_PATH}/ui/project/${encodeURIComponent(projectName)}/instances`;
+};
 
 export const getSubpageFromUrl = (url: string): string | undefined => {
   const urlWithoutQuery = url.split("?")[0];
   const normalizedPath = urlWithoutQuery.replace(ROOT_PATH, "");
   const parts = normalizedPath.split("/");
 
-  const mainSubpage = parts[4];
-  const tabSubpage = parts[5];
+  const subpageIndex = parts[2] === "all-projects" ? 3 : 4;
+  const mainSubpage = parts[subpageIndex];
+  const tabSubpage = parts[subpageIndex + 1];
 
   if (mainSubpage === "storage" && storageTabPaths.includes(tabSubpage)) {
     return `${encodeURIComponent(mainSubpage)}/${encodeURIComponent(tabSubpage)}`;
@@ -69,6 +88,20 @@ export const getProjectSwitchTarget = (
   return `${ROOT_PATH}/ui/project/${encodeURIComponent(projectName)}/${targetSection}`;
 };
 
+export const getAllProjectsSwitchTarget = (url: string): string => {
+  const targetSection = getSubpageFromUrl(url);
+
+  if (targetSection === "overview") {
+    return ALL_PROJECTS_OVERVIEW_PATH;
+  }
+
+  if (targetSection === "instances") {
+    return ALL_INSTANCES_LIST_URL;
+  }
+
+  return getOverviewUrl(ALL_PROJECTS);
+};
+
 export const isProjectEmpty = (project: LxdProject): boolean => {
   if (!project.used_by) {
     return true;
@@ -95,14 +128,20 @@ export const getInstancesUsedByProject = (project: LxdProject): string[] => {
   return project.used_by.filter((item) => item.startsWith("/1.0/instances/"));
 };
 
+export const getInstanceCount = (project: LxdProject): string => {
+  const count = getInstancesUsedByProject(project).length;
+  return `${count} ${pluralize("instance", count)}`;
+};
+
 export const updateReplicaMode = async (
   project: string,
   mode: ProjectReplicaMode,
   onSuccess: () => void,
   onFailure: (e: unknown) => void,
+  force?: boolean,
 ) => {
   try {
-    const operation = await updateProjectReplicaMode(project, mode);
+    const operation = await updateProjectReplicaMode(project, mode, force);
     const operationId = operation?.metadata?.id;
     if (!operationId) {
       onFailure(new Error("Operation id missing"));

@@ -17,20 +17,23 @@ import ResourceLink from "components/ResourceLink";
 import { useClusterGroup } from "context/useClusterGroups";
 import type { ClusterGroupFormValues } from "types/forms/clusterGroup";
 import ClusterGroupForm from "pages/cluster/ClusterGroupForm";
+import ClusterGroupExplanationTooltip from "pages/cluster/ClusterGroupExplanationTooltip";
 import { ROOT_PATH } from "util/rootPath";
+import { useEscCallback } from "context/useEscCallback";
 
 const EditClusterGroupPanel: FC = () => {
   const panelParams = usePanelParams();
   const notify = useNotify();
   const toastNotify = useToastNotification();
   const queryClient = useQueryClient();
-
   const { data: group } = useClusterGroup(panelParams.group ?? "");
 
   const closePanel = () => {
     panelParams.clear();
     notify.clear();
   };
+
+  useEscCallback(closePanel);
 
   const formik = useFormik<ClusterGroupFormValues>({
     initialValues: {
@@ -84,7 +87,9 @@ const EditClusterGroupPanel: FC = () => {
     <SidePanel>
       <SidePanel.Header>
         <SidePanel.HeaderTitle>
-          Edit cluster group {panelParams.group}
+          <ClusterGroupExplanationTooltip>
+            Edit cluster group {panelParams.group}
+          </ClusterGroupExplanationTooltip>
         </SidePanel.HeaderTitle>
       </SidePanel.Header>
       <NotificationRow className="u-no-padding" />

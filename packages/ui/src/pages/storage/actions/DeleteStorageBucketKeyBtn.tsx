@@ -80,8 +80,8 @@ const DeleteStorageBucketKeyBtn: FC<Props> = ({ bucket, bucketKey }) => {
               Deletion of key{" "}
               <ResourceLabel bold type="bucket-key" value={bucketKey.name} />{" "}
               for storage bucket{" "}
-              <ResourceLabel bold type="bucket" value={bucket.name} />
-              has started.
+              <ResourceLabel bold type="bucket" value={bucket.name} /> has
+              started.
             </>,
           );
           eventQueue.set(
@@ -123,7 +123,7 @@ const DeleteStorageBucketKeyBtn: FC<Props> = ({ bucket, bucketKey }) => {
       disabled={!canEditBucket(bucket)}
       onHoverText={
         canEditBucket(bucket)
-          ? "Delete key"
+          ? "Delete bucket key"
           : "You do not have permission to delete this key."
       }
     >

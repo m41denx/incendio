@@ -11,6 +11,7 @@ import {
 import CodeSnippetWithCopyButton from "components/CodeSnippetWithCopyButton";
 import ConfirmationCheckbox from "components/ConfirmationCheckbox";
 import ClusterLinkRichChip from "../ClusterLinkRichChip";
+import ResourceLabel from "components/ResourceLabel";
 
 interface Props {
   onClose: () => void;
@@ -28,16 +29,16 @@ const CreateClusterLinkModal: FC<Props> = ({ onClose, token, linkName }) => {
       className="create-cluster-link"
       title={
         <>
-          Cluster link <ClusterLinkRichChip clusterLink={linkName} /> created
+          Cluster link <ResourceLabel type="cluster-link" value={linkName} />{" "}
+          created
         </>
       }
       buttonRow={[
-        <span className="u-float-left confirm-input" key="confirm-input">
-          <ConfirmationCheckbox
-            label="I have copied the token"
-            confirmed={[isConfirmed, setConfirmed]}
-          />
-        </span>,
+        <ConfirmationCheckbox
+          label="I have copied the token"
+          confirmed={[isConfirmed, setConfirmed]}
+          key="confirm-checkbox"
+        />,
         <ActionButton
           key="confirm-action-button"
           appearance="positive"
@@ -120,8 +121,13 @@ const CreateClusterLinkModal: FC<Props> = ({ onClose, token, linkName }) => {
                         items={[
                           <>Open the target cluster UI.</>,
                           <>
-                            Select <b>Clustering</b>, <b>Links</b>,{" "}
-                            <b>Create link</b> and <b>I have a token</b>.
+                            Click <b>Clustering</b> in the navigation, then
+                            select <b>Links</b> from the expanded drop-down
+                            list.
+                          </>,
+                          <>
+                            Click <b>Create link</b> and check{" "}
+                            <b>I have a token</b>
                           </>,
                           <>
                             Use this trust token to establish the cluster link.

@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures/lxd-test";
+import { test } from "./fixtures/lxd-test";
 import {
   assertCode,
   assertReadMode,
@@ -21,6 +21,11 @@ import {
   visitProfile,
 } from "./helpers/profile";
 import { dismissNotification } from "./helpers/notification";
+import {
+  createCustomProject,
+  deleteProject,
+  randomProjectName,
+} from "./helpers/projects";
 
 let profile = randomProfileName();
 
@@ -94,10 +99,7 @@ test("profile resource limits", async ({ page }) => {
   await assertReadMode(page, "Max number of processes (Containers only)", "2");
 });
 
-test("profile security policies", async ({ page, lxdVersion }) => {
-  const hasSecuritySecureBoot =
-    lxdVersion === "5.21-edge" || lxdVersion === "5.0-edge";
-
+test("profile security policies", async ({ page }) => {
   await editProfile(page, profile);
   await page.getByText("Security policies").click();
 
@@ -109,10 +111,8 @@ test("profile security policies", async ({ page, lxdVersion }) => {
   await setOption(page, "Unique idmap", "true");
   await setOption(page, "Allow /dev/lxd in the instance", "true");
   await setOption(page, "Make /1.0/images API available", "true");
-  if (hasSecuritySecureBoot) {
-    await setOption(page, "Enable secureboot", "true");
-  }
-  const changeCount = hasSecuritySecureBoot ? 9 : 8;
+
+  const changeCount = 8;
   await saveProfile(page, profile, changeCount);
 
   await assertReadMode(page, "Protect deletion", "Yes");
@@ -131,19 +131,16 @@ test("profile security policies", async ({ page, lxdVersion }) => {
     "Make /1.0/images API available over /dev/lxd (Containers only)",
     "Yes",
   );
-  if (hasSecuritySecureBoot) {
-    await assertReadMode(page, "Enable secureboot (VMs only)", "true");
-  }
 });
 
-test("profile snapshots", async ({ page, lxdVersion }) => {
+test("profile snapshots", async ({ page }) => {
   await editProfile(page, profile);
   await page.getByText("Snapshots").click();
 
   await setInput(page, "Snapshot name", "Enter name pattern", "snap123");
   await setInput(page, "Expire after", "Enter expiry expression", "3m");
   await setOption(page, "Snapshot stopped instances", "true");
-  await setSchedule(page, "@daily", lxdVersion);
+  await setSchedule(page, "@daily");
 
   await saveProfile(page, profile, 4);
 
@@ -151,6 +148,27 @@ test("profile snapshots", async ({ page, lxdVersion }) => {
   await assertReadMode(page, "Expire after", "3m");
   await assertReadMode(page, "Snapshot stopped instances", "Yes");
   await assertReadMode(page, "Schedule", "@daily");
+});
+
+test("profile boot", async ({ page }) => {
+  await editProfile(page, profile);
+
+  await page.getByText("Boot").click();
+  await setOption(page, "Autostart", "true");
+  await setInput(page, "Autostart delay", "Enter number", "1");
+  await setInput(page, "Autostart priority", "Enter number", "2");
+  await setInput(page, "Host shutdown timeout", "Enter number", "3");
+  await setOption(page, "Boot mode (VMs only)", "uefi-nosecureboot");
+  await setInput(page, "Stop priority", "Enter number", "4");
+
+  await saveProfile(page, profile, 6);
+
+  await assertReadMode(page, "Autostart", "Yes");
+  await assertReadMode(page, "Autostart delay", "1");
+  await assertReadMode(page, "Autostart priority", "2");
+  await assertReadMode(page, "Host shutdown timeout", "3");
+  await assertReadMode(page, "Boot mode (VMs only)", "uefi-nosecureboot");
+  await assertReadMode(page, "Stop priority", "4");
 });
 
 test("profile cloud init", async ({ page }) => {
@@ -185,28 +203,79 @@ name: ${profile}`);
   await assertTextVisible(page, "DescriptionA-new-description");
 });
 
-test("'Other' tab is removed when config/creating Profiles, on LXD Version 5.0", async ({
-  page,
-  lxdVersion,
-}) => {
-  test.skip(
-    lxdVersion != "5.0-edge",
-    "Newer LXD versions has the metadata_configuration API extension.",
-  );
-  await editProfile(page, profile);
-  await expect(page.getByText("Other", { exact: true })).not.toBeVisible();
-});
-
 test("Profile copy", async ({ page }) => {
+  const copiedProfileName = profile + "-copy";
+
   await visitProfile(page, profile);
   await page.getByRole("button", { name: "Copy Profile" }).click();
 
-  const copiedProfileName = profile + "-copy";
-
-  await page.getByLabel("New profile name").fill(copiedProfileName);
-  await page.getByRole("button", { name: "Copy", exact: true }).click();
+  const dialog = page.getByRole("dialog", {
+    name: "Copy or refresh profile",
+  });
+  await dialog.getByRole("radio", { name: "Copy this profile" }).check();
+  await dialog.getByLabel("New profile name").fill(copiedProfileName);
+  await dialog
+    .getByRole("button", { name: "Copy profile", exact: true })
+    .click();
 
   await dismissNotification(page, `Created profile ${copiedProfileName}.`);
 
   await deleteProfile(page, copiedProfileName);
+});
+
+test("Profile copy to custom project", async ({ page }) => {
+  const targetProject = randomProjectName();
+  await createCustomProject(page, targetProject);
+  const targetProfile = profile;
+
+  await visitProfile(page, profile);
+  await page.getByRole("button", { name: "Copy Profile" }).click();
+
+  const dialog = page.getByRole("dialog", {
+    name: "Copy or refresh profile",
+  });
+  await dialog.getByRole("radio", { name: "Copy this profile" }).check();
+  await dialog.getByLabel("Target project").selectOption(targetProject);
+  await dialog.getByLabel("New profile name").fill(targetProfile);
+  await dialog
+    .getByRole("button", { name: "Copy profile", exact: true })
+    .click();
+
+  await dismissNotification(page, `Created profile ${targetProfile}.`);
+
+  await deleteProfile(page, targetProfile, targetProject);
+  await deleteProject(page, targetProject);
+});
+
+test("Profile refresh", async ({ page }) => {
+  const targetProject = randomProjectName();
+  await createCustomProject(page, targetProject);
+
+  const targetProfileName = profile + "-target";
+  await createProfile(page, targetProfileName, targetProject);
+
+  await editProfile(page, profile);
+  await page.getByPlaceholder("Enter description").fill("source-description");
+  await saveProfile(page, profile, 1);
+
+  await visitProfile(page, profile);
+  await page.getByRole("button", { name: "Copy Profile" }).click();
+
+  const dialog = page.getByRole("dialog", {
+    name: "Copy or refresh profile",
+  });
+  await dialog
+    .getByText("Refresh another profile with the contents of this profile")
+    .click();
+  await dialog.getByLabel("Target project").selectOption(targetProject);
+  await dialog.getByLabel("Profile to refresh").selectOption(targetProfileName);
+  await dialog
+    .getByRole("button", { name: "Refresh profile", exact: true })
+    .click();
+
+  await dismissNotification(page, `Refreshed profile ${targetProfileName}.`);
+  await assertTextVisible(page, "source-description");
+
+  await deleteProfile(page, targetProfileName, targetProject);
+  await deleteProject(page, targetProject);
 });

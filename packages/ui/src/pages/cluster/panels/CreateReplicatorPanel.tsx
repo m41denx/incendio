@@ -20,6 +20,8 @@ import { checkDuplicateName } from "util/helpers";
 import { useCurrentProject } from "context/useCurrentProject";
 import { getPayload } from "util/replicator";
 import ReplicatorRichChip from "../ReplicatorRichChip";
+import { useEscCallback } from "context/useEscCallback";
+import ReplicatorExplanationTooltip from "pages/cluster/ReplicatorExplanationTooltip";
 
 const CreateReplicatorPanel: FC = () => {
   const panelParams = usePanelParams();
@@ -35,6 +37,8 @@ const CreateReplicatorPanel: FC = () => {
     panelParams.clear();
     notify.clear();
   };
+
+  useEscCallback(closePanel);
 
   const schema = Yup.object().shape({
     name: Yup.string()
@@ -68,7 +72,6 @@ const CreateReplicatorPanel: FC = () => {
       description: "",
       project: panelProject,
       cluster: panelClusterLink,
-      snapshot: "false",
       schedule: "",
     },
     initialTouched: {
@@ -91,7 +94,7 @@ const CreateReplicatorPanel: FC = () => {
               <ReplicatorRichChip
                 replicator={formik.values.name}
                 project={formik.values.project}
-              />
+              />{" "}
               created.
             </>,
           );
@@ -119,7 +122,11 @@ const CreateReplicatorPanel: FC = () => {
     <>
       <SidePanel>
         <SidePanel.Header>
-          <SidePanel.HeaderTitle>Create replicator</SidePanel.HeaderTitle>
+          <SidePanel.HeaderTitle>
+            <ReplicatorExplanationTooltip>
+              Create replicator
+            </ReplicatorExplanationTooltip>
+          </SidePanel.HeaderTitle>
         </SidePanel.Header>
         <NotificationRow className="u-no-padding" />
         <SidePanel.Content className="u-no-padding">

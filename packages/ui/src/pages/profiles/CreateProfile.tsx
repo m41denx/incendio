@@ -11,6 +11,7 @@ import {
 } from "@canonical/react-components";
 import { useFormik } from "formik";
 import * as Yup from "yup";
+import { userKeysValidation } from "util/userKeys";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "util/queryKeys";
 import { checkDuplicateName } from "util/helpers";
@@ -23,6 +24,7 @@ import CloudInitForm from "components/forms/CloudInitForm";
 import ResourceLimitsForm from "components/forms/ResourceLimitsForm";
 import YamlForm from "components/forms/YamlForm";
 import { createProfile } from "api/profiles";
+import ProfileExplanationTooltip from "pages/profiles/ProfileExplanationTooltip";
 import ProfileFormMenu, {
   BOOT,
   CLOUD_INIT,
@@ -71,6 +73,7 @@ import {
   ociPayload,
   rawConfigPayload,
   sshKeyPayload,
+  userKeysPayload,
   formDeviceToPayload,
   profileDetailPayload,
   profileDetailConfigPayload,
@@ -102,6 +105,7 @@ const CreateProfile: FC = () => {
           checkDuplicateName(value, project, controllerState, "profiles"),
       )
       .required(),
+    user_keys: userKeysValidation,
   });
 
   const updateFormHeight = () => {
@@ -115,6 +119,7 @@ const CreateProfile: FC = () => {
       name: "",
       devices: [],
       cloud_init_ssh_keys: [],
+      user_keys: [],
       readOnly: false,
       entityType: "profile",
     },
@@ -171,6 +176,7 @@ const CreateProfile: FC = () => {
         ...bootPayload(values),
         ...cloudInitPayload(values),
         ...sshKeyPayload(values),
+        ...userKeysPayload(values),
       },
     };
   };
@@ -188,7 +194,12 @@ const CreateProfile: FC = () => {
   }
 
   return (
-    <BaseLayout title="Create a profile" contentClassName="create-profile">
+    <BaseLayout
+      title={
+        <ProfileExplanationTooltip>Create a profile</ProfileExplanationTooltip>
+      }
+      contentClassName="create-profile"
+    >
       <Form onSubmit={formik.handleSubmit} className="form">
         {section !== YAML_CONFIGURATION && (
           <ProfileFormMenu

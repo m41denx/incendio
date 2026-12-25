@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures/lxd-test";
 import {
-  skipIfNotSupported,
+  skipIfImageRegistriesNotSupported,
   visitImageRegistries,
   visitImageRegistry,
   randomImageRegistryName,
@@ -19,13 +19,13 @@ import {
   randomProjectName,
 } from "./helpers/projects";
 import { visitCreateInstancePage } from "./helpers/instances";
-import { assertReadMode } from "./helpers/configuration";
+import { activateOverride, assertReadMode } from "./helpers/configuration";
 
 const BUILTIN_IMAGE_REGISTRY = "ubuntu-daily";
 const BUILTIN_IMAGE_REGISTRY_URL = "https://cloud-images.ubuntu.com/daily/";
 
 test("search for an image registry", async ({ page, lxdVersion }) => {
-  skipIfNotSupported(lxdVersion);
+  skipIfImageRegistriesNotSupported(lxdVersion);
 
   await gotoURL(page, "/ui");
   await page.getByRole("button", { name: "Images" }).click();
@@ -50,7 +50,7 @@ test("search for an image registry", async ({ page, lxdVersion }) => {
 });
 
 test("search for built-in image registries", async ({ page, lxdVersion }) => {
-  skipIfNotSupported(lxdVersion);
+  skipIfImageRegistriesNotSupported(lxdVersion);
 
   await visitImageRegistries(page);
   await page.getByPlaceholder("Search and filter").click();
@@ -65,7 +65,7 @@ test("create, edit, and delete SimpleStreams image registry", async ({
   page,
   lxdVersion,
 }) => {
-  skipIfNotSupported(lxdVersion);
+  skipIfImageRegistriesNotSupported(lxdVersion);
 
   const registryName = randomImageRegistryName();
   await createImageRegistry(page, registryName, "SimpleStreams", {
@@ -97,11 +97,11 @@ test("create, edit, and delete SimpleStreams image registry", async ({
 });
 
 test("view image registry detail page", async ({ page, lxdVersion }) => {
-  skipIfNotSupported(lxdVersion);
+  skipIfImageRegistriesNotSupported(lxdVersion);
   await visitImageRegistry(page, BUILTIN_IMAGE_REGISTRY);
 
   await expect(
-    page.getByRole("link", { name: "Images", exact: true }),
+    page.getByRole("tab", { name: "Images", exact: true }),
   ).toBeVisible();
   await page.getByTestId("tab-link-Configuration").click();
 
@@ -119,7 +119,7 @@ test("view image registry detail page", async ({ page, lxdVersion }) => {
 });
 
 test("project image registry restrictions", async ({ page, lxdVersion }) => {
-  skipIfNotSupported(lxdVersion);
+  skipIfImageRegistriesNotSupported(lxdVersion);
 
   const project = randomProjectName();
   const registryName = randomImageRegistryName();
@@ -132,17 +132,48 @@ test("project image registry restrictions", async ({ page, lxdVersion }) => {
 
   await page.getByText("Allow custom restrictions on a project level").click();
   await page.getByRole("button", { name: "Save 1 change" }).click();
+  await dismissNotification(page, `Project ${project} updated.`);
 
   await page
     .getByRole("navigation", { name: "Project form navigation" })
     .getByText("Images")
     .click();
 
-  // No image registry is allowed for use in the project by default.
-  await assertReadMode(page, "Available image registries", "");
+  await activateOverride(page, "Available image registries");
+  await expect(
+    page.getByRole("radio", { name: "Built-in registries only (default)" }),
+  ).toBeChecked();
+
+  await page.getByText("Custom registries selection").click();
+  await expect(page.getByText("Select at least one registry")).toBeVisible();
+  await expect(
+    page.getByRole("combobox", { name: "Select registries" }),
+  ).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByText("Select at least one registry")).toBeVisible();
+  await page
+    .getByRole("checkbox", { name: "Built-in registries", exact: true })
+    .click({ force: true });
+  await expect(
+    page.getByRole("checkbox", { name: BUILTIN_IMAGE_REGISTRY }),
+  ).toBeDisabled();
+  await page
+    .getByRole("checkbox", { name: registryName })
+    .click({ force: true });
+  await page.getByRole("combobox", { name: "Select registries" }).click();
+  await page.getByRole("button", { name: "Save 1 change" }).click();
+  await dismissNotification(page, `Project ${project} updated.`);
+
+  await page
+    .getByRole("row", { name: "Available image registries" })
+    .getByRole("button", { name: "Edit" })
+    .click();
+  await page.getByText("Block all registries").click();
+  await page.getByRole("button", { name: "Save 1 change" }).click();
+  await dismissNotification(page, `Project ${project} updated.`);
+  await assertReadMode(page, "Available image registries", "No registries");
 
   await visitCreateInstancePage(page, project);
-  await page.getByRole("button", { name: "Browse images" }).click();
+  await page.getByRole("button", { name: "* Base Image" }).click();
   await expect(page.getByText("No matching images found")).toBeVisible();
 
   await deleteProject(page, project);

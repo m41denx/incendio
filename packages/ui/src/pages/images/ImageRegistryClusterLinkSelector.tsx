@@ -4,8 +4,7 @@ import { useClusterLinks } from "context/useClusterLinks";
 import type { FormikProps } from "formik";
 import type { ImageRegistryFormValues } from "types/forms/image";
 import { Link } from "react-router-dom";
-import { useIsClustered } from "context/useIsClustered";
-import { getClusterLinkListUrl } from "util/clusterLink";
+import { ROOT_PATH } from "util/rootPath";
 
 interface Props {
   formik: FormikProps<ImageRegistryFormValues>;
@@ -18,7 +17,6 @@ export const ImageRegistryClusterLinkSelector: FC<Props> = ({
 }) => {
   const { data: links = [], error } = useClusterLinks();
   const notify = useNotify();
-  const isClustered = useIsClustered();
   const hasNoLinks = links.length === 0;
 
   if (error) {
@@ -33,29 +31,32 @@ export const ImageRegistryClusterLinkSelector: FC<Props> = ({
         <span className="cluster-link-name u-truncate" title={link.name}>
           {link.name}
         </span>
-        <span className="cluster-link-description u-text--muted">
-          {link.type === "bidirectional"
-            ? "public and private images"
-            : "public images only"}
-        </span>
+        {link.type === "public" ? (
+          <span className="cluster-link-description u-text--muted">
+            Public images only
+          </span>
+        ) : null}
       </div>
     ),
   }));
 
-  const helpLink = (
-    <Link to={getClusterLinkListUrl(isClustered)}>cluster links</Link>
-  );
-
-  const helpText = hasNoLinks ? (
-    <>Cluster containing the images. Create your first {helpLink}.</>
-  ) : (
-    <>Cluster containing the images. Manage your {helpLink}.</>
+  const clusterLinkURL = `${ROOT_PATH}/ui/cluster/links`;
+  const helpText = (
+    <>
+      Source cluster containing the images.
+      {hasNoLinks && (
+        <>
+          {" "}
+          Create your first <Link to={clusterLinkURL}>cluster link</Link>.
+        </>
+      )}
+    </>
   );
 
   return (
     <CustomSelect
-      {...formik.getFieldProps("cluster")}
-      label="Cluster"
+      name="cluster"
+      label="Source cluster"
       options={
         hasNoLinks
           ? [{ value: "", label: "No cluster links available." }]
@@ -65,6 +66,10 @@ export const ImageRegistryClusterLinkSelector: FC<Props> = ({
       help={helpText}
       onChange={(value) => {
         formik.setFieldValue("cluster", value);
+        const selectedLink = links.find((link) => link.name === value);
+        if (selectedLink?.type === "public") {
+          formik.setFieldValue("sourceProject", "default");
+        }
       }}
       required={required}
     />
