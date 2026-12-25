@@ -21,7 +21,7 @@ interface Props {
 }
 
 const SecurityPoliciesForm: FC<Props> = ({ formik, setSection }) => {
-  const { hasInstanceBootMode, hasInstanceSecurityTags } =
+  const { hasInstanceBootMode, hasInstanceSecurityTags, hasAmdSevSnp } =
     useSupportedFeatures();
   const isInstance = formik.values.entityType === "instance";
   const isContainerOnlyDisabled =
@@ -253,6 +253,28 @@ const SecurityPoliciesForm: FC<Props> = ({ formik, setSection }) => {
             <Select options={optionTrueFalse} disabled={isVmOnlyDisabled} />
           ),
         }),
+
+        ...(hasAmdSevSnp
+          ? [
+              getConfigurationRow({
+                formik,
+                label: "Enable AMD SEV-SNP (VMs only)",
+                name: "security_sev_policy_snp",
+                defaultValue: "",
+                disabled: isVmOnlyDisabled,
+                disabledReason: isVmOnlyDisabled
+                  ? "Only available for virtual machines"
+                  : undefined,
+                readOnlyRenderer: (val) => optionRenderer(val, optionTrueFalse),
+                children: (
+                  <Select
+                    options={optionTrueFalse}
+                    disabled={isVmOnlyDisabled}
+                  />
+                ),
+              }),
+            ]
+          : []),
 
         getConfigurationRow({
           formik,

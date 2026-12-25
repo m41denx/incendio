@@ -9,6 +9,7 @@ export interface LoggingTarget {
   caCert: string;
   username: string;
   password: string;
+  tenant: string; // loki only (7.8: logging_loki_tenant)
   retry: string;
   facility: string; // syslog only
   instance: string;
@@ -26,6 +27,7 @@ export const emptyLoggingTarget = (): LoggingTarget => ({
   caCert: "",
   username: "",
   password: "",
+  tenant: "",
   retry: "",
   facility: "",
   instance: "",
@@ -43,6 +45,7 @@ const FIELD_TO_SUFFIX: Record<keyof Omit<LoggingTarget, "name">, string> = {
   caCert: "target.ca_cert",
   username: "target.username",
   password: "target.password",
+  tenant: "target.tenant",
   retry: "target.retry",
   facility: "target.facility",
   instance: "target.instance",
@@ -103,9 +106,13 @@ export const parseLoggingTargets = (
 export const loggingTargetToConfig = (
   target: LoggingTarget,
   removeAll = false,
+  options?: { hasLokiTenant?: boolean },
 ): LxdConfigPair => {
   const result: LxdConfigPair = {};
   for (const [field, suffix] of Object.entries(FIELD_TO_SUFFIX)) {
+    if (field === "tenant" && !options?.hasLokiTenant && !target.tenant) {
+      continue;
+    }
     const value = removeAll
       ? ""
       : target[field as keyof Omit<LoggingTarget, "name">];

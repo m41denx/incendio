@@ -5,6 +5,7 @@ import type { FormikProps } from "formik";
 import { Input, PrefixedIpInput } from "@canonical/react-components";
 import { getNicIpDisableReason } from "util/devices";
 import { getNetworkMetadata } from "util/configInheritance";
+import { routedType } from "util/networks";
 import type { IpAddressFamily } from "types/forms/network";
 
 interface Props {
@@ -47,6 +48,38 @@ const NetworkDeviceIPAddressEdit: FC<Props> = ({ formik, network, family }) => {
         disabled
         help={disableReason}
         value="-"
+      />
+    );
+  }
+  if (network.type === routedType) {
+    const subnets =
+      network.config?.[family === "IPv4" ? "ipv4.subnets" : "ipv6.subnets"];
+    return (
+      <Input
+        id={networkFieldName}
+        name={networkFieldName}
+        type="text"
+        label={`${family} address reservation`}
+        placeholder={
+          family === "IPv4" ? "e.g. 192.0.2.10" : "e.g. 2001:db8::10"
+        }
+        value={nicIP || ""}
+        onChange={(e) => {
+          void formik.setFieldValue(formFieldName, e.target.value);
+        }}
+        onBlur={() => {
+          void formik.setFieldTouched(formFieldName, true);
+        }}
+        error={
+          formik.touched[formFieldName]
+            ? formik.errors[formFieldName]
+            : undefined
+        }
+        help={
+          subnets
+            ? `Optional static IP within ${subnets}. Leave empty for automatic assignment.`
+            : undefined
+        }
       />
     );
   }

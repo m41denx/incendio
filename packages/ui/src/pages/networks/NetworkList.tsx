@@ -207,13 +207,15 @@ const NetworkList: FC = () => {
               ]
             : []),
           {
-            content: network.config["ipv4.address"],
+            content:
+              network.config["ipv4.address"] ?? network.config["ipv4.subnets"],
             className: "u-align--right",
             role: "cell",
             "aria-label": "IPV4",
           },
           {
-            content: network.config["ipv6.address"],
+            content:
+              network.config["ipv6.address"] ?? network.config["ipv6.subnets"],
             role: "cell",
             "aria-label": "IPV6",
           },

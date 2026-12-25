@@ -60,6 +60,7 @@ const AuthorizationSetup: FC = () => {
     hasAuthorizationClientRouting,
     hasAuthorizationScriptletClaims,
     hasAuthorizationScriptletRequest,
+    hasAuthorizationViewSensitive,
   } = useSupportedFeatures();
   const keys = useOpenFgaKeys();
   const config = settings?.config ?? {};
@@ -448,11 +449,17 @@ const AuthorizationSetup: FC = () => {
                   <code>True</code> to allow. <code>object</code> is like{" "}
                   <code>project:default</code> or{" "}
                   <code>instance:default/c1</code>, <code>entitlement</code>{" "}
-                  like <code>can_view</code> or <code>can_edit</code>.{" "}
-                  <code>details</code> has <code>Username</code> (for TLS
-                  clients, the certificate fingerprint),{" "}
-                  <code>Certificate</code> (its <code>name</code> and other
-                  fields), <code>Protocol</code> and <code>ProjectName</code>
+                  like <code>can_view</code>
+                  {hasAuthorizationViewSensitive && (
+                    <>
+                      , <code>can_view_sensitive</code>
+                    </>
+                  )}{" "}
+                  or <code>can_edit</code>. <code>details</code> has{" "}
+                  <code>Username</code> (for TLS clients, the certificate
+                  fingerprint), <code>Certificate</code> (its <code>name</code>{" "}
+                  and other fields), <code>Protocol</code> and{" "}
+                  <code>ProjectName</code>
                   {hasAuthorizationScriptletClaims && (
                     <>
                       , <code>Claims</code> (OIDC token claims, empty for other
@@ -467,6 +474,16 @@ const AuthorizationSetup: FC = () => {
                   )}
                   .
                 </p>
+                {hasAuthorizationViewSensitive && (
+                  <p className="u-text--muted">
+                    Incus 7.8+ checks <code>can_view_sensitive</code> before
+                    exposing <code>cloud-init.*</code>,{" "}
+                    <code>environment.*</code>,{" "}
+                    <code>systemd.credential.*</code>, and <code>user.*</code>{" "}
+                    configuration keys. Grant <code>can_view_sensitive</code> to
+                    viewers that need those keys.
+                  </p>
+                )}
                 <Textarea
                   label={<code>{SCRIPTLET_KEY}</code>}
                   className="mono-font"

@@ -24,6 +24,7 @@ import {
   isNetwork,
   macvlanType,
   notifyNetworkError,
+  routedType,
   sriovType,
 } from "util/networks";
 
@@ -84,11 +85,14 @@ const NetworkParentSelector: FC<Props> = ({ props, formik, isClustered }) => {
     value: "",
   });
 
+  const isParentRequired =
+    formik.values.isCreating && formik.values.networkType !== routedType;
+
   if (isNetworkLoading || isClusterNetworksLoading) {
     return (
       <div className="general-field">
         <div className="general-field-label can-edit">
-          <Label forId="parent" required={formik.values.isCreating}>
+          <Label forId="parent" required={isParentRequired}>
             Parent
           </Label>
         </div>
@@ -116,6 +120,10 @@ const NetworkParentSelector: FC<Props> = ({ props, formik, isClustered }) => {
       );
     }
 
+    if (formik.values.networkType === routedType) {
+      return "Optional existing interface to use for neighbor proxy entries";
+    }
+
     return "Existing interface to use for network";
   };
 
@@ -141,7 +149,7 @@ const NetworkParentSelector: FC<Props> = ({ props, formik, isClustered }) => {
     return (
       <div className="general-field">
         <div className="general-field-label can-edit">
-          <Label forId="parent" required={formik.values.isCreating}>
+          <Label forId="parent" required={isParentRequired}>
             Parent
           </Label>
         </div>
@@ -173,7 +181,7 @@ const NetworkParentSelector: FC<Props> = ({ props, formik, isClustered }) => {
   return (
     <div className="general-field">
       <div className="general-field-label can-edit">
-        <Label forId="parent" required={formik.values.isCreating}>
+        <Label forId="parent" required={isParentRequired}>
           Parent
         </Label>
       </div>
@@ -183,7 +191,7 @@ const NetworkParentSelector: FC<Props> = ({ props, formik, isClustered }) => {
       >
         {formik.values.readOnly ? (
           <>
-            {formik.values.parent}
+            {formik.values.parent || "-"}
             <Button
               onClick={() => {
                 ensureEditMode(formik);

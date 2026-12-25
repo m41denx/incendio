@@ -7,7 +7,7 @@ import ConfigurationTable from "components/ConfigurationTable";
 import { DNS } from "pages/networks/forms/NetworkFormMenu";
 import { slugify } from "util/slugify";
 import type { MainTableRow } from "@canonical/react-components/dist/components/MainTable/MainTable";
-import { bridgeType, physicalType } from "util/networks";
+import { bridgeType, physicalType, routedType } from "util/networks";
 import { useSupportedFeatures } from "context/useSupportedFeatures";
 import { optionTrueFalse } from "util/options";
 import { optionRenderer } from "util/formFields";
@@ -20,8 +20,11 @@ interface Props {
 const NetworkFormDns: FC<Props> = ({ formik, filterRows }) => {
   const { hasNetworkDnsNameservers, hasNetworkBridgeDnsIncludeHosts } =
     useSupportedFeatures();
+  const isNameserversOnly =
+    formik.values.networkType === physicalType ||
+    formik.values.networkType === routedType;
   const rows = filterRows([
-    ...(formik.values.networkType !== physicalType
+    ...(!isNameserversOnly
       ? [
           getConfigurationRow({
             formik,
@@ -80,7 +83,7 @@ const NetworkFormDns: FC<Props> = ({ formik, filterRows }) => {
         ]
       : []),
 
-    ...(formik.values.networkType === physicalType
+    ...(isNameserversOnly
       ? [
           getConfigurationRow({
             formik,

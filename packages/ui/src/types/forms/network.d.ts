@@ -34,8 +34,11 @@ export interface NetworkFormValues {
   ipv4_nat_address?: string;
   ipv4_ovn_ranges?: string;
   ipv4_gateway?: string;
+  ipv4_host_address?: string;
+  ipv4_host_tables?: string;
   ipv4_routes?: string;
   ipv4_routes_anycast?: string;
+  ipv4_subnets?: string;
   ipv6_address?: string;
   ipv6_dhcp?: string;
   ipv6_dhcp_expiry?: string;
@@ -46,8 +49,11 @@ export interface NetworkFormValues {
   ipv6_nat_address?: string;
   ipv6_ovn_ranges?: string;
   ipv6_gateway?: string;
+  ipv6_host_address?: string;
+  ipv6_host_tables?: string;
   ipv6_routes?: string;
   ipv6_routes_anycast?: string;
+  ipv6_subnets?: string;
   mtu?: string;
   network?: string;
   ovn_ingress_mode?: string;
@@ -57,6 +63,7 @@ export interface NetworkFormValues {
   variant?: string;
   vlan?: string;
   vlan_ingress?: string;
+  vrf?: string;
   yaml?: string;
   entityType: "network";
   bareNetwork?: LxdNetwork;

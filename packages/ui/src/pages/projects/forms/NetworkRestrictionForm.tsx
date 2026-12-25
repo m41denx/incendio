@@ -9,6 +9,7 @@ import type {
 import type { FormikProps } from "formik/dist/types";
 import { getProjectKey } from "util/projectConfigFields";
 import type { LxdConfigPair } from "types/config";
+import { useSupportedFeatures } from "context/useSupportedFeatures";
 
 export const networkRestrictionPayload = (
   values: NetworkRestrictionFormValues,
@@ -16,6 +17,8 @@ export const networkRestrictionPayload = (
   return {
     [getProjectKey("restricted_network_access")]:
       values.restricted_network_access,
+    [getProjectKey("restricted_network_peers")]:
+      values.restricted_network_peers,
     [getProjectKey("restricted_network_subnets")]:
       values.restricted_network_subnets,
     [getProjectKey("restricted_network_uplinks")]:
@@ -30,6 +33,8 @@ interface Props {
 }
 
 const NetworkRestrictionForm: FC<Props> = ({ formik }) => {
+  const { hasProjectsRestrictedNetworksPeers } = useSupportedFeatures();
+
   return (
     <ScrollableConfigurationTable
       rows={[
@@ -40,6 +45,20 @@ const NetworkRestrictionForm: FC<Props> = ({ formik }) => {
           defaultValue: "",
           children: <Textarea placeholder="Enter network names" />,
         }),
+
+        ...(hasProjectsRestrictedNetworksPeers
+          ? [
+              getConfigurationRow({
+                formik,
+                name: "restricted_network_peers",
+                label: "Allowed peering projects",
+                defaultValue: "",
+                children: (
+                  <Textarea placeholder="Comma-separated project names" />
+                ),
+              }),
+            ]
+          : []),
 
         getConfigurationRow({
           formik,

@@ -124,6 +124,7 @@ describe("General util functions for permissions feature", () => {
           "network-macvlan": {},
           "network-ovn": {},
           "network-physical": {},
+          "network-routed": {},
           "network-sriov": {},
           project: {},
           server: {},

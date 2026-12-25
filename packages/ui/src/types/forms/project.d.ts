@@ -59,6 +59,7 @@ export interface InstanceRestrictionFormValues {
   restricted_container_interception?: string;
   restrict_backups?: string;
   restricted_backups_servers?: string;
+  restricted_migrations_servers?: string;
   restrict_snapshots?: string;
   restricted_idmap_uid?: string;
   restricted_idmap_gid?: string;
@@ -66,6 +67,7 @@ export interface InstanceRestrictionFormValues {
 
 export interface NetworkRestrictionFormValues {
   restricted_network_access?: string;
+  restricted_network_peers?: string;
   restricted_network_subnets?: string;
   restricted_network_uplinks?: string;
   restricted_network_zones?: string;

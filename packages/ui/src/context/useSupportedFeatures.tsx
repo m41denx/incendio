@@ -106,6 +106,40 @@ export const useSupportedFeatures = () => {
     hasNicBridgedVlanIngress: apiExtensions.has("nic_bridged_vlan_ingress"),
     // PCIe Resizable BAR (rebar.<N>.size) on PCI and physical GPU devices (7.7).
     hasPciRebar: apiExtensions.has("pci_rebar"),
+    // security.acls* on routed NICs (7.7).
+    hasNicRoutedAcls: apiExtensions.has("nic_routed_acls"),
+    // AMD SEV-SNP support for VMs (7.8).
+    hasAmdSevSnp: apiExtensions.has("amd_sev_snp"),
+    // Multi-tenant Loki X-Scope-OrgID header (7.8).
+    hasLoggingLokiTenant: apiExtensions.has("logging_loki_tenant"),
+    // Import instance backup as a copy via X-Incus-copy header (7.8).
+    hasBackupImportCopy: apiExtensions.has("backup_import_copy"),
+    // restricted.migrations.servers project config (7.8).
+    hasProjectsRestrictedMigrationsServers: apiExtensions.has(
+      "projects_restricted_migrations_servers",
+    ),
+    // restricted.networks.peers project config (7.8).
+    hasProjectsRestrictedNetworksPeers: apiExtensions.has(
+      "projects_restricted_networks_peers",
+    ),
+    // Storage volume snapshot /state endpoint with usage/size (7.8).
+    hasStorageVolumeSnapshotState: apiExtensions.has(
+      "storage_volume_snapshot_state",
+    ),
+    // can_view_sensitive entitlement for sensitive instance/profile keys (7.8).
+    hasAuthorizationViewSensitive: apiExtensions.has(
+      "authorization_view_sensitive",
+    ),
+    // X-Incus-aliases header with alias description on image upload (7.8).
+    hasImageImportAliasDescription: apiExtensions.has(
+      "image_import_alias_description",
+    ),
+    // Managed routed network type (7.8).
+    hasNetworkTypeRouted: apiExtensions.has("network_type_routed"),
+    // discard-bitmaps repair action on stopped VMs (7.8).
+    hasInstancesDebugRepairDiscardBitmaps: apiExtensions.has(
+      "instances_debug_repair_discard_bitmaps",
+    ),
     // Incus has no placement-groups API; Incendio emulates LXD's groups with
     // its own placement scriptlet (util/placementGroups.ts), which only
     // matters when there are cluster members to choose from.

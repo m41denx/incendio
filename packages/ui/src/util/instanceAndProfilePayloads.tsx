@@ -253,6 +253,8 @@ export const securityPoliciesPayload = (values: SecurityPoliciesFormValues) => {
     [getInstanceField("security_iommu")]: values.security_iommu,
     [getInstanceField("security_sev")]: values.security_sev,
     [getInstanceField("security_sev_policy_es")]: values.security_sev_policy_es,
+    [getInstanceField("security_sev_policy_snp")]:
+      values.security_sev_policy_snp,
     [getInstanceField("security_agent_metrics")]: values.security_agent_metrics,
     [getInstanceField("agent_nic_config")]: values.agent_nic_config,
     [getInstanceField("security_protection_start")]:
@@ -698,6 +700,7 @@ const getEditValues = (
     security_iommu: item.config["security.iommu"],
     security_sev: item.config["security.sev"],
     security_sev_policy_es: item.config["security.sev.policy.es"],
+    security_sev_policy_snp: item.config["security.sev.policy.snp"],
     security_agent_metrics: item.config["security.agent.metrics"],
     agent_nic_config: item.config["agent.nic_config"],
     security_protection_start: item.config["security.protection.start"],

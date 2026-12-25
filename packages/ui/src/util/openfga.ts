@@ -278,7 +278,9 @@ export const ROLE_HELP: Record<string, string> = {
 
 // Starting points for authorization.scriptlet. Incus calls
 // authorize(details, object, entitlement) for every check; object is like
-// "project:default" or "instance:default/c1", entitlement like "can_view".
+// "project:default" or "instance:default/c1", entitlement like "can_view" or
+// "can_view_sensitive" (7.8, required to read cloud-init.*, environment.*,
+// systemd.credential.* and user.* without can_edit).
 // details has Username (the certificate fingerprint for TLS clients),
 // Protocol, ProjectName, IsAllProjectsRequest, Certificate, Chain, from
 // Incus 7.5 (authorization_scriptlet_claims) Claims (validated OIDC token

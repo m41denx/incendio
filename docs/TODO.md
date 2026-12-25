@@ -3,6 +3,56 @@
 Open work for Incendio and Firecloud. Tick items off here when they ship and
 note the release.
 
+## Incus 7.8
+
+Gate every item on its API extension so 7.7 and older servers keep working.
+
+### Worth adding
+
+Released in 0.23-p1 (alongside the `canonical/lxd-ui` 0.23.1 base migration).
+
+- [x] **Managed `routed` networks** (`network_type_routed`): create/edit
+  managed `routed` networks (optional `parent`, `mtu`, `vlan`, `gvrp`, `vrf`,
+  `ipv4/ipv6.{subnets,dhcp,gateway,host_address,host_tables}`, `dns.nameservers`),
+  display subnets in the network list, and support static IP reservations on
+  routed NICs.
+- [x] **AMD SEV-SNP** (`amd_sev_snp`): `security.sev.policy.snp` toggle in VM
+  Security policies.
+- [x] **Loki multi-tenancy** (`logging_loki_tenant`): `target.tenant` field on
+  Loki logging targets in Server settings.
+- [x] **Backup import as a copy** (`backup_import_copy`): checkbox in instance
+  backup upload sending `X-Incus-copy: true`.
+- [x] **Project restrictions** (`projects_restricted_migrations_servers`,
+  `projects_restricted_networks_peers`, `projects_restricted_intercept_full`):
+  `restricted.migrations.servers`, `restricted.networks.peers`, and `full`
+  option for `restricted.containers.interception`.
+- [x] **Volume snapshot state / size** (`storage_volume_snapshot_state`): Size
+  column in custom volume snapshots table using snapshot state `usage.used`.
+- [x] **Sensitive config view entitlement** (`authorization_view_sensitive`):
+  document `can_view_sensitive` in Authorization scriptlet setup.
+- [x] **Image import alias description** (`image_import_alias_description`):
+  alias description input sent atomically via `X-Incus-aliases` on upload.
+- [x] **VM dirty-bitmap repair** (`instances_debug_repair_discard_bitmaps`):
+  Repair action modal on stopped VMs calling
+  `POST /1.0/instances/{name}/debug/repair` with `discard_bitmaps: true`.
+
+### Nothing to do in the UI
+
+- `storage_lvm_shared_vg_lock_timeout`: server/pool config edited via metadata.
+- `auth_openfga_shared_networks_project`: OpenFGA server-side model patch.
+
+### Upgrade warnings
+
+- Cluster database schema v77 → v78 blocks rolling upgrades; upgrade all
+  cluster members simultaneously.
+- OpenFGA must be reachable during the first 7.8 startup so the
+  `auth_openfga_view_sensitive` and `auth_openfga_shared_networks_project`
+  patches succeed.
+- Authorization scriptlets must grant `can_view_sensitive` for viewers that
+  need `cloud-init.*`, `environment.*`, `systemd.credential.*`, or `user.*`.
+- Do not restart `lvmlockd`/`sanlock`/`wdmd` while clustered LVM shared VGs
+  are active.
+
 ## Incus 7.7
 
 Gate every item on its API extension so 7.6 and older servers keep working.
@@ -36,8 +86,8 @@ Released in 0.22-p20.
 
 ### Worth considering
 
-- [ ] **Routed NIC ACLs** (`nic_routed_acls`): pair with `network_type_routed`
-  in Incus 7.8.
+- [x] **Routed NIC ACLs** (`nic_routed_acls`): shipped in 0.23-p1 alongside
+  `network_type_routed`.
 - [ ] **Shared OVN parent networks** (`network_ovn_parent_shared`): pair with
   the open 7.5 `network_ovn_parent` item.
 

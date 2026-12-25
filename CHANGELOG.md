@@ -1,3 +1,33 @@
+## 0.23-p1
+## What's Changed
+> **Based on `canonical/lxd-ui` 0.23.1.**
+>
+> **Needs Incus 7.8 or newer for the new Incus 7.8 features** (and 7.7+ for routed NIC ACLs). On older servers they stay hidden and the rest of the UI works as before.
+>
+> **Incus 7.8 upgrade notes:**
+> - **Cluster upgrades:** database schema v77 → v78 blocks rolling upgrades — upgrade all cluster members at the same time.
+> - **OpenFGA:** make sure OpenFGA is reachable before starting Incus 7.8 for the first time (`auth_openfga_view_sensitive` and `auth_openfga_shared_networks_project` patches run at startup).
+> - **Authorization scriptlets:** viewers now need `can_view_sensitive` to see `cloud-init.*`, `environment.*`, `systemd.credential.*`, and `user.*` config keys.
+> - **Backup imports:** importing a backup whose `volatile.uuid` already exists fails unless **Import as a copy** is checked.
+> - **Clustered LVM:** do not restart `lvmlockd`/`sanlock`/`wdmd` while shared volume groups are active.
+
+### ✨ New Features
+- (feat) **Upstream `lxd-ui` 0.23 / 0.23.1 base migration**:
+  - New **Overview** dashboard with server/cluster resource utilization and quick status
+  - New **Projects** list page and unified sidebar navigation
+  - **Pragma Design System** icons (`DsIcon`) and updated typography/dark-mode styling
+  - Instance & profile **`user.*` properties** editor, expanded disk device options, configuration key search across forms, and **Identity & Preferences** views
+- (feat) **Incus 7.8** support (plus 7.7 `nic_routed_acls`):
+  - Networks: **managed `routed` network type** (`network_type_routed`) with optional parent interface, MTU, VLAN, GVRP, VRF, IPv4/IPv6 subnets, gateway mode (`auto`/`none`), host address, host tables, VM DHCP toggle, DNS nameservers, static IP reservation inputs, and **routed NIC ACLs** (`nic_routed_acls`)
+  - Virtual machines: **AMD SEV-SNP** memory encryption toggle (`security.sev.policy.snp`) in Security policies
+  - Virtual machines: **Repair VM** action (`POST /1.0/instances/{name}/debug/repair`) on stopped VMs to discard corrupted qcow2 dirty bitmaps (`discard_bitmaps`)
+  - Instances: **Import as a copy** (`X-Incus-copy: true`) option when uploading an instance backup file to regenerate UUIDs and MAC addresses
+  - Storage: **Size column** on custom volume snapshots (`GET /1.0/storage-pools/{pool}/volumes/{type}/{name}/snapshots/{snap}/state`)
+  - Projects: **`restricted.migrations.servers`** allowlist, **`restricted.networks.peers`** restriction, and **`full`** option for container syscall interception restrictions
+  - Images: **alias description** on image import using atomic `X-Incus-aliases` header
+  - Server settings: **Loki Tenant ID** (`target.tenant`) on Loki logging targets
+  - Permissions: authorization scriptlet setup documents the new **`can_view_sensitive`** entitlement
+
 ## 0.22-p20
 ## What's Changed
 > **Needs Incus 7.7 or newer for the new features.** On older servers they stay hidden and the rest of the UI works as before.

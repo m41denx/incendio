@@ -25,12 +25,14 @@ export const bridgeType = "bridge";
 export const macvlanType = "macvlan";
 export const ovnType = "ovn";
 export const physicalType = "physical";
+export const routedType = "routed";
 export const sriovType = "sriov";
 
 export const clusteredTypes = [
   bridgeType,
   macvlanType,
   physicalType,
+  routedType,
   sriovType,
 ];
 
@@ -41,9 +43,10 @@ export const typesWithForwards = [bridgeType, ovnType];
 export const typesWithLoadBalancers = [ovnType];
 export const typesWithLeases = [bridgeType, ovnType];
 export const typesWithParent = [physicalType, sriovType, macvlanType];
+export const typesWithOptionalParent = [routedType];
 export const typesWithStatistics = [bridgeType, ovnType, physicalType];
 export const typesWithNicDeviceAcls = [bridgeType, ovnType];
-export const typesWithNicStaticIPSupport = [bridgeType, ovnType];
+export const typesWithNicStaticIPSupport = [bridgeType, ovnType, routedType];
 export const typesWithLocalPeerings = [ovnType];
 
 export const isLocalIPv4 = (ipv4Address: string): boolean => {
@@ -160,8 +163,11 @@ export const networkFormFieldToPayloadName: Record<
   ipv4_nat_address: "ipv4.nat.address",
   ipv4_ovn_ranges: "ipv4.ovn.ranges",
   ipv4_gateway: "ipv4.gateway",
+  ipv4_host_address: "ipv4.host_address",
+  ipv4_host_tables: "ipv4.host_tables",
   ipv4_routes: "ipv4.routes",
   ipv4_routes_anycast: "ipv4.routes.anycast",
+  ipv4_subnets: "ipv4.subnets",
   ipv6_address: "ipv6.address",
   ipv6_dhcp: "ipv6.dhcp",
   ipv6_dhcp_expiry: "ipv6.dhcp.expiry",
@@ -172,8 +178,11 @@ export const networkFormFieldToPayloadName: Record<
   ipv6_nat_address: "ipv6.nat.address",
   ipv6_ovn_ranges: "ipv6.ovn.ranges",
   ipv6_gateway: "ipv6.gateway",
+  ipv6_host_address: "ipv6.host_address",
+  ipv6_host_tables: "ipv6.host_tables",
   ipv6_routes: "ipv6.routes",
   ipv6_routes_anycast: "ipv6.routes.anycast",
+  ipv6_subnets: "ipv6.subnets",
   mtu: "mtu",
   network: "network",
   ovn_ingress_mode: "ovn.ingress_mode",
@@ -182,6 +191,7 @@ export const networkFormFieldToPayloadName: Record<
   variant: "variant",
   vlan: "vlan",
   vlan_ingress: "vlan.ingress",
+  vrf: "vrf",
   security_acls_default_egress: "security.acls.default.egress.action",
   security_acls_default_ingress: "security.acls.default.ingress.action",
 };
@@ -204,6 +214,7 @@ const networkTypeToOptionKey: Record<string, LxdConfigOptionsKeys> = {
   ovn: "network-ovn",
   macvlan: "network-macvlan",
   physical: "network-physical",
+  routed: "network-routed",
   sriov: "network-sriov",
 };
 
@@ -287,9 +298,13 @@ export const isTypeOvn = (network?: LxdNetwork) => {
   return network?.type === ovnType;
 };
 
-export const supportsNicDeviceAcls = (network?: LxdNetwork) => {
-  if (network) return typesWithNicDeviceAcls.includes(network?.type);
-  return false;
+export const supportsNicDeviceAcls = (
+  network?: LxdNetwork,
+  hasNicRoutedAcls = false,
+) => {
+  if (!network) return false;
+  if (network.type === routedType) return hasNicRoutedAcls;
+  return typesWithNicDeviceAcls.includes(network.type);
 };
 
 export const combineAcls = (

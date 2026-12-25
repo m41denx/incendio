@@ -23,6 +23,7 @@ import type { LxdSyncResponse } from "types/apiResponse";
 import type { AxiosError } from "axios";
 import { useProjectEntitlements } from "util/entitlements/projects";
 import { useProject } from "context/useProjects";
+import { useSupportedFeatures } from "context/useSupportedFeatures";
 import { getFingerprint } from "util/operations";
 
 interface Props {
@@ -36,6 +37,7 @@ const ImportImageForm: FC<Props> = ({ close, projectName }) => {
   const [importState, setImportState] = useState<UploadState | null>(null);
   const queryClient = useQueryClient();
   const { canCreateImageAliases } = useProjectEntitlements();
+  const { hasImageImportAliasDescription } = useSupportedFeatures();
   const { data: project } = useProject(projectName);
 
   const notifySuccess = () => {
@@ -78,16 +80,19 @@ const ImportImageForm: FC<Props> = ({ close, projectName }) => {
 
   const formik = useFormik<{
     alias: string;
+    aliasDescription: string;
     isPublic: boolean;
     fileList: FileList | null;
   }>({
     initialValues: {
       alias: "",
+      aliasDescription: "",
       isPublic: false,
       fileList: null,
     },
     validationSchema: Yup.object().shape({
       alias: Yup.string(),
+      aliasDescription: Yup.string(),
     }),
     onSubmit: (values) => {
       if (values.fileList) {
@@ -99,11 +104,18 @@ const ImportImageForm: FC<Props> = ({ close, projectName }) => {
           );
           return;
         }
+        const useAliasHeader = hasImageImportAliasDescription && !!values.alias;
         importImage(
           getImageUploadBody(values.fileList),
           values.isPublic,
           setImportState,
           projectName,
+          useAliasHeader
+            ? {
+                name: values.alias,
+                description: values.aliasDescription || undefined,
+              }
+            : undefined,
         )
           .then((operation) => {
             toastNotify.info(<>Creation of image from file started.</>);
@@ -111,7 +123,7 @@ const ImportImageForm: FC<Props> = ({ close, projectName }) => {
             eventQueue.set(
               operation.metadata.id,
               (result) => {
-                if (values.alias) {
+                if (values.alias && !useAliasHeader) {
                   const fingerprint = getFingerprint(result);
                   createImageAlias(fingerprint, values.alias, projectName)
                     .then(clearCache)
@@ -206,6 +218,22 @@ const ImportImageForm: FC<Props> = ({ close, projectName }) => {
               : "You do not have permission to create image aliases"
           }
         />
+        {hasImageImportAliasDescription && (
+          <Input
+            {...formik.getFieldProps("aliasDescription")}
+            type="text"
+            label="Alias description"
+            placeholder="Enter optional description"
+            disabled={!canCreateImageAliases(project) || !formik.values.alias}
+            title={
+              !canCreateImageAliases(project)
+                ? "You do not have permission to create image aliases"
+                : !formik.values.alias
+                  ? "Enter an alias first"
+                  : ""
+            }
+          />
+        )}
         <CheckboxInput
           {...formik.getFieldProps("isPublic")}
           label="Make the image publicly available"

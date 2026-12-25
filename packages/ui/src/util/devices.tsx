@@ -22,7 +22,7 @@ import type {
 } from "types/forms/configInheritance";
 import { getAppliedProfiles } from "util/profiles";
 import type { LxdNetwork } from "types/network";
-import { typesWithNicStaticIPSupport } from "./networks";
+import { routedType, typesWithNicStaticIPSupport } from "./networks";
 import type { NetworkDeviceFormValues } from "types/forms/networkDevice";
 import type { IpAddressFamily } from "types/forms/network";
 
@@ -302,6 +302,15 @@ export const getNicIpDisableReason = (
         Network is not in status <code>created</code>.
       </>
     );
+  }
+
+  if (network.type === routedType) {
+    const subnets =
+      network.config?.[family === "IPv4" ? "ipv4.subnets" : "ipv6.subnets"];
+    if (!subnets) {
+      return <>{family} subnets are not configured on the selected network.</>;
+    }
+    return null;
   }
 
   if (networkCIDR === "none" || networkCIDR === undefined) {

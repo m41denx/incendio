@@ -34,6 +34,7 @@ import {
   macvlanType,
   ovnType,
   physicalType,
+  routedType,
   sriovType,
 } from "util/networks";
 import { useSupportedFeatures } from "context/useSupportedFeatures";
@@ -106,8 +107,11 @@ export const toNetwork = (values: NetworkFormValues): Partial<LxdNetwork> => {
       [getNetworkKey("ipv4_nat_address")]: values.ipv4_nat_address,
       [getNetworkKey("ipv4_ovn_ranges")]: values.ipv4_ovn_ranges,
       [getNetworkKey("ipv4_gateway")]: values.ipv4_gateway,
+      [getNetworkKey("ipv4_host_address")]: values.ipv4_host_address,
+      [getNetworkKey("ipv4_host_tables")]: values.ipv4_host_tables,
       [getNetworkKey("ipv4_routes")]: values.ipv4_routes,
       [getNetworkKey("ipv4_routes_anycast")]: values.ipv4_routes_anycast,
+      [getNetworkKey("ipv4_subnets")]: values.ipv4_subnets,
       [getNetworkKey("ipv6_address")]: values.ipv6_address,
       [getNetworkKey("ipv6_dhcp")]: values.ipv6_dhcp,
       [getNetworkKey("ipv6_dhcp_expiry")]: values.ipv6_dhcp_expiry,
@@ -118,8 +122,11 @@ export const toNetwork = (values: NetworkFormValues): Partial<LxdNetwork> => {
       [getNetworkKey("ipv6_nat_address")]: values.ipv6_nat_address,
       [getNetworkKey("ipv6_ovn_ranges")]: values.ipv6_ovn_ranges,
       [getNetworkKey("ipv6_gateway")]: values.ipv6_gateway,
+      [getNetworkKey("ipv6_host_address")]: values.ipv6_host_address,
+      [getNetworkKey("ipv6_host_tables")]: values.ipv6_host_tables,
       [getNetworkKey("ipv6_routes")]: values.ipv6_routes,
       [getNetworkKey("ipv6_routes_anycast")]: values.ipv6_routes_anycast,
+      [getNetworkKey("ipv6_subnets")]: values.ipv6_subnets,
       [getNetworkKey("mtu")]: values.mtu ? values.mtu.toString() : undefined,
       [getNetworkKey("network")]: values.network,
       [getNetworkKey("ovn_ingress_mode")]: values.ovn_ingress_mode,
@@ -137,6 +144,7 @@ export const toNetwork = (values: NetworkFormValues): Partial<LxdNetwork> => {
       [getNetworkKey("vlan_ingress")]: values.vlan_ingress
         ? values.vlan_ingress.toString()
         : undefined,
+      [getNetworkKey("vrf")]: values.vrf,
     },
   };
 };
@@ -205,15 +213,16 @@ const NetworkForm: FC<Props> = ({
   const isOvn = formik.values.networkType === ovnType;
   const isMacvlan = formik.values.networkType === macvlanType;
   const isPhysical = formik.values.networkType === physicalType;
+  const isRouted = formik.values.networkType === routedType;
   const isSriov = formik.values.networkType === sriovType;
 
-  if (isManaged && !isPhysical && !isMacvlan && !isSriov) {
+  if (isManaged && !isPhysical && !isMacvlan && !isSriov && !isRouted) {
     availableSections.push(BRIDGE);
   }
-  if (isManaged && hasIpV4 && !isMacvlan && !isSriov) {
+  if (isManaged && (hasIpV4 || isRouted) && !isMacvlan && !isSriov) {
     availableSections.push(IPV4);
   }
-  if (isManaged && hasIpV6 && !isMacvlan && !isSriov) {
+  if (isManaged && (hasIpV6 || isRouted) && !isMacvlan && !isSriov) {
     availableSections.push(IPV6);
   }
   if (isManaged && !isMacvlan && !isSriov) {

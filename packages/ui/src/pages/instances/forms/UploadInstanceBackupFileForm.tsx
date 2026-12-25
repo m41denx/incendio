@@ -1,6 +1,7 @@
 import {
   ActionButton,
   Button,
+  CheckboxInput,
   Form,
   Input,
   useNotify,
@@ -56,7 +57,8 @@ const UploadInstanceBackupFileForm: FC<Props> = ({
   const navigate = useNavigate();
   const [uploadAbort, setUploadAbort] = useState<AbortController | null>(null);
   const instanceNameAbort = useState<AbortController | null>(null);
-  const { hasInstanceImportConversion } = useSupportedFeatures();
+  const { hasInstanceImportConversion, hasBackupImportCopy } =
+    useSupportedFeatures();
 
   const handleSuccess = (instanceName: string) => {
     const instanceUrl = `${ROOT_PATH}/ui/project/${encodeURIComponent(project?.name ?? "")}/instance/${encodeURIComponent(instanceName)}`;
@@ -104,6 +106,7 @@ const UploadInstanceBackupFileForm: FC<Props> = ({
       values.pool,
       setUploadState,
       uploadController,
+      hasBackupImportCopy ? values.copy : undefined,
     )
       .then((operation) => {
         toastNotify.info(
@@ -140,6 +143,7 @@ const UploadInstanceBackupFileForm: FC<Props> = ({
       name: defaultInstanceName || "",
       pool: "",
       instanceFile: null,
+      copy: false,
     },
     validateOnMount: true,
     validationSchema: Yup.object().shape({
@@ -225,6 +229,23 @@ const UploadInstanceBackupFileForm: FC<Props> = ({
             title: noFileSelectedMessage,
           }}
         />
+        {hasBackupImportCopy && (
+          <>
+            <CheckboxInput
+              id="upload-instance-copy"
+              label="Import as a copy (reset UUID and MAC addresses)"
+              checked={Boolean(formik.values.copy)}
+              disabled={!!noFileSelectedMessage}
+              onChange={() => {
+                void formik.setFieldValue("copy", !formik.values.copy);
+              }}
+            />
+            <p className="p-form-help-text u-no-margin--top">
+              Generates fresh identifiers so the backup can be imported even if
+              the original instance still exists on this server.
+            </p>
+          </>
+        )}
       </Form>
       <footer className="p-modal__footer" id="modal-footer">
         <Button

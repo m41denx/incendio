@@ -45,6 +45,7 @@ export interface LxdMetadata {
     "network-macvlan": LxcConfigOptionCategories;
     "network-ovn": LxcConfigOptionCategories;
     "network-physical": LxcConfigOptionCategories;
+    "network-routed": LxcConfigOptionCategories;
     "network-sriov": LxcConfigOptionCategories;
     project: LxcConfigOptionCategories;
     server: LxcConfigOptionCategories;

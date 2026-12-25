@@ -43,7 +43,8 @@ const ServerLoggingTargetForm: FC<Props> = ({
   const isEdit = Boolean(target);
   const toastNotify = useToastNotification();
   const queryClient = useQueryClient();
-  const { hasServerLoggingWebhook } = useSupportedFeatures();
+  const { hasServerLoggingWebhook, hasLoggingLokiTenant } =
+    useSupportedFeatures();
 
   const typeOptions = [
     { label: "Loki", value: "loki" },
@@ -70,7 +71,11 @@ const ServerLoggingTargetForm: FC<Props> = ({
       address: Yup.string().required("Address is required"),
     }),
     onSubmit: (values) => {
-      updateSettings(loggingTargetToConfig(values))
+      updateSettings(
+        loggingTargetToConfig(values, false, {
+          hasLokiTenant: hasLoggingLokiTenant,
+        }),
+      )
         .then(() => {
           toastNotify.success(
             `Logging target ${values.name} ${isEdit ? "updated" : "created"}.`,
@@ -94,6 +99,7 @@ const ServerLoggingTargetForm: FC<Props> = ({
   };
 
   const isSyslog = formik.values.type === "syslog";
+  const isLoki = formik.values.type === "loki";
 
   return (
     <Modal
@@ -178,6 +184,14 @@ const ServerLoggingTargetForm: FC<Props> = ({
               label="Password"
               {...formik.getFieldProps("password")}
             />
+            {isLoki && hasLoggingLokiTenant && (
+              <Input
+                type="text"
+                label="Tenant ID"
+                help="Sent in the X-Scope-OrgID header for multi-tenant Loki."
+                {...formik.getFieldProps("tenant")}
+              />
+            )}
             <Input
               type="number"
               label="Retry count"

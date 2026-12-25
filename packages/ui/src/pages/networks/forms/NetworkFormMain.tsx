@@ -11,10 +11,12 @@ import UplinkSelector from "pages/networks/forms/UplinkSelector";
 import type { NetworkFormValues } from "types/forms/network";
 import {
   typesWithAcls,
+  typesWithOptionalParent,
   typesWithParent,
   typesWithStatistics,
   macvlanType,
   ovnType,
+  routedType,
   sriovType,
   physicalType,
   renderNetworkType,
@@ -71,7 +73,9 @@ const NetworkFormMain: FC<Props> = ({ formik, project, isClustered }) => {
   };
 
   const isManagedNetwork = formik.values.bareNetwork?.managed ?? true;
-  const hasParent = typesWithParent.includes(formik.values.networkType);
+  const hasParent =
+    typesWithParent.includes(formik.values.networkType) ||
+    typesWithOptionalParent.includes(formik.values.networkType);
 
   return (
     <>
@@ -178,6 +182,50 @@ const NetworkFormMain: FC<Props> = ({ formik, project, isClustered }) => {
             <NetworkMTUField formik={formik} />
             <NetworkVlanField formik={formik} />
             <NetworkGARPField formik={formik} />
+          </>
+        )}
+        {formik.values.networkType === routedType && isManagedNetwork && (
+          <>
+            <NetworkMTUField formik={formik} />
+            <NetworkVlanField formik={formik} />
+            <NetworkGARPField formik={formik} />
+            <div className="general-field">
+              <div className="general-field-label can-edit">
+                <Label forId="vrf">VRF</Label>
+              </div>
+              <div
+                className="general-field-content"
+                key={formik.values.readOnly ? "read" : "edit"}
+              >
+                {formik.values.readOnly ? (
+                  <>
+                    {formik.values.vrf || "-"}
+                    <Button
+                      onClick={() => {
+                        ensureEditMode(formik);
+                        focusField("vrf");
+                      }}
+                      className="u-no-margin--bottom"
+                      type="button"
+                      appearance="base"
+                      title={formik.values.editRestriction ?? "Edit"}
+                      hasIcon
+                      disabled={!!formik.values.editRestriction}
+                    >
+                      <Icon name="edit" />
+                    </Button>
+                  </>
+                ) : (
+                  <Input
+                    {...formik.getFieldProps("vrf")}
+                    id="vrf"
+                    type="text"
+                    placeholder="Enter VRF name"
+                    help="VRF inherited by routed NICs linked to this network"
+                  />
+                )}
+              </div>
+            </div>
           </>
         )}
         {formik.values.networkType === sriovType && isManagedNetwork && (

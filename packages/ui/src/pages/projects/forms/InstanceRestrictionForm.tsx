@@ -9,6 +9,7 @@ import type {
 import type { FormikProps } from "formik/dist/types";
 import {
   optionAllowBlock,
+  optionAllowBlockFull,
   optionAllowIsolatedUnprivileged,
 } from "util/projectOptions";
 import { optionRenderer } from "util/formFields";
@@ -35,6 +36,8 @@ export const instanceRestrictionPayload = (
     [getProjectKey("restrict_backups")]: values.restrict_backups,
     [getProjectKey("restricted_backups_servers")]:
       values.restricted_backups_servers,
+    [getProjectKey("restricted_migrations_servers")]:
+      values.restricted_migrations_servers,
     [getProjectKey("restrict_snapshots")]: values.restrict_snapshots,
     [getProjectKey("restricted_idmap_uid")]: values.restricted_idmap_uid,
     [getProjectKey("restricted_idmap_gid")]: values.restricted_idmap_gid,
@@ -46,7 +49,10 @@ interface Props {
 }
 
 const InstanceRestrictionForm: FC<Props> = ({ formik }) => {
-  const { hasStorageVolumeBackupImport } = useSupportedFeatures();
+  const {
+    hasStorageVolumeBackupImport,
+    hasProjectsRestrictedMigrationsServers,
+  } = useSupportedFeatures();
 
   return (
     <ScrollableConfigurationTable
@@ -102,8 +108,8 @@ const InstanceRestrictionForm: FC<Props> = ({ formik }) => {
           name: "restricted_container_interception",
           label: "Container interception",
           defaultValue: "",
-          readOnlyRenderer: (val) => optionRenderer(val, optionAllowBlock),
-          children: <Select options={optionAllowBlock} />,
+          readOnlyRenderer: (val) => optionRenderer(val, optionAllowBlockFull),
+          children: <Select options={optionAllowBlockFull} />,
         }),
 
         getConfigurationRow({
@@ -125,6 +131,23 @@ const InstanceRestrictionForm: FC<Props> = ({ formik }) => {
                 children: (
                   <Input
                     placeholder="e.g. backups.example.com,10.0.0.5:9000"
+                    type="text"
+                  />
+                ),
+              }),
+            ]
+          : []),
+
+        ...(hasProjectsRestrictedMigrationsServers
+          ? [
+              getConfigurationRow({
+                formik,
+                name: "restricted_migrations_servers",
+                label: "Allowed migration servers",
+                defaultValue: "",
+                children: (
+                  <Input
+                    placeholder="e.g. incus-2.example.com,10.0.0.6:8443"
                     type="text"
                   />
                 ),

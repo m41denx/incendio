@@ -85,6 +85,8 @@ export const getProjectEditValues = (
       project.config["restricted.containers.interception"],
     restrict_backups: project.config["restricted.backups"],
     restricted_backups_servers: project.config["restricted.backups.servers"],
+    restricted_migrations_servers:
+      project.config["restricted.migrations.servers"],
     restrict_snapshots: project.config["restricted.snapshots"],
     restricted_idmap_uid: project.config["restricted.idmap.uid"],
     restricted_idmap_gid: project.config["restricted.idmap.gid"],
@@ -108,6 +110,7 @@ export const getProjectEditValues = (
       project.config["restricted.storage-pools.access"],
 
     restricted_network_access: project.config["restricted.networks.access"],
+    restricted_network_peers: project.config["restricted.networks.peers"],
     restricted_network_subnets: project.config["restricted.networks.subnets"],
     restricted_network_uplinks: project.config["restricted.networks.uplinks"],
     restricted_network_zones: project.config["restricted.networks.zones"],

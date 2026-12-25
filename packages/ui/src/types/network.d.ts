@@ -4,6 +4,7 @@ export type LxdNetworkType =
   | "ovn"
   | "physical"
   | "macvlan"
+  | "routed"
   | "sriov";
 export type LxdNetworkDnsMode = "none" | "managed" | "dynamic";
 export type LxdNetworkFanType = "vxlan" | "ipip";
@@ -34,6 +35,8 @@ export interface LxdNetworkConfig {
   "ipv4.dhcp.ranges"?: string;
   "ipv4.firewall"?: string;
   "ipv4.gateway"?: string;
+  "ipv4.host_address"?: string;
+  "ipv4.host_tables"?: string;
   "ipv4.l3only"?: string;
   "ipv4.nat"?: string;
   "ipv4.nat.address"?: string;
@@ -42,6 +45,7 @@ export interface LxdNetworkConfig {
   "ipv4.routes"?: string;
   "ipv4.routes.anycast"?: string;
   "ipv4.routing"?: string;
+  "ipv4.subnets"?: string;
   "ipv6.address"?: string;
   "ipv6.dhcp"?: string;
   "ipv6.dhcp.expiry"?: string;
@@ -49,6 +53,8 @@ export interface LxdNetworkConfig {
   "ipv6.dhcp.stateful"?: string;
   "ipv6.firewall"?: string;
   "ipv6.gateway"?: string;
+  "ipv6.host_address"?: string;
+  "ipv6.host_tables"?: string;
   "ipv6.l3only"?: string;
   "ipv6.nat"?: string;
   "ipv6.nat.address"?: string;
@@ -57,6 +63,7 @@ export interface LxdNetworkConfig {
   "ipv6.routes"?: string;
   "ipv6.routes.anycast"?: string;
   "ipv6.routing"?: string;
+  "ipv6.subnets"?: string;
   mtu?: string;
   "ovn.ingress_mode"?: string;
   "security.acls"?: string;
@@ -65,6 +72,7 @@ export interface LxdNetworkConfig {
   variant?: string;
   vlan?: string;
   "vlan.ingress"?: string;
+  vrf?: string;
   [key: `user.${string}`]: string;
   [key: `volatile.${string}`]: string;
   "security.acls.default.egress.action"?: string;

@@ -5,6 +5,7 @@ import CreateImageFromInstanceBtn from "./actions/CreateImageFromInstanceBtn";
 import CopyInstanceBtn from "./actions/CopyInstanceBtn";
 import { ContextualMenu } from "@canonical/react-components";
 import ExportInstanceBtn from "pages/instances/actions/ExportInstanceBtn";
+import RepairInstanceBtn from "pages/instances/actions/RepairInstanceBtn";
 import {
   largeScreenBreakpoint,
   useIsScreenBelow,
@@ -37,6 +38,11 @@ const InstanceDetailActions: FC<Props> = ({ instance, isLoading }) => {
     />,
     <ExportInstanceBtn
       key="export"
+      instance={instance}
+      classname={classname}
+    />,
+    <RepairInstanceBtn
+      key="repair"
       instance={instance}
       classname={classname}
     />,

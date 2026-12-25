@@ -8,7 +8,13 @@ import ConfigurationTable from "components/ConfigurationTable";
 import { IPV6 } from "pages/networks/forms/NetworkFormMenu";
 import { slugify } from "util/slugify";
 import type { MainTableRow } from "@canonical/react-components/dist/components/MainTable/MainTable";
-import { bridgeType, ovnType, physicalType } from "util/networks";
+import { bridgeType, ovnType, physicalType, routedType } from "util/networks";
+
+const ROUTED_GATEWAY_OPTIONS = [
+  { label: "Default (auto)", value: "" },
+  { label: "auto", value: "auto" },
+  { label: "none", value: "none" },
+];
 
 interface Props {
   formik: FormikProps<NetworkFormValues>;
@@ -17,9 +23,22 @@ interface Props {
 
 const NetworkFormIpv6: FC<Props> = ({ formik, filterRows }) => {
   const hasDhcp = formik.values.ipv6_dhcp !== "false";
+  const isRouted = formik.values.networkType === routedType;
 
   const rows = filterRows([
-    ...(formik.values.networkType !== physicalType
+    ...(isRouted
+      ? [
+          getConfigurationRow({
+            formik,
+            name: "ipv6_subnets",
+            label: "IPv6 subnets",
+            defaultValue: "",
+            children: <Textarea placeholder="e.g. 2001:db8::/64" />,
+          }),
+        ]
+      : []),
+
+    ...(formik.values.networkType !== physicalType && !isRouted
       ? [
           getConfigurationRow({
             formik,
@@ -46,7 +65,8 @@ const NetworkFormIpv6: FC<Props> = ({ formik, filterRows }) => {
       : []),
 
     ...(formik.values.networkType !== ovnType &&
-    formik.values.networkType !== physicalType
+    formik.values.networkType !== physicalType &&
+    !isRouted
       ? [
           getConfigurationRow({
             formik,
@@ -70,7 +90,7 @@ const NetworkFormIpv6: FC<Props> = ({ formik, filterRows }) => {
         ]
       : []),
 
-    ...(formik.values.networkType !== physicalType
+    ...(formik.values.networkType !== physicalType && !isRouted
       ? [
           getConfigurationRow({
             formik,
@@ -96,7 +116,7 @@ const NetworkFormIpv6: FC<Props> = ({ formik, filterRows }) => {
         ]
       : []),
 
-    ...(formik.values.networkType !== ovnType
+    ...(formik.values.networkType !== ovnType && !isRouted
       ? [
           getConfigurationRow({
             formik,
@@ -116,6 +136,32 @@ const NetworkFormIpv6: FC<Props> = ({ formik, filterRows }) => {
             label: "IPv6 routes",
             defaultValue: "",
             children: <Textarea />,
+          }),
+        ]
+      : []),
+
+    ...(isRouted
+      ? [
+          getConfigurationRow({
+            formik,
+            name: "ipv6_gateway",
+            label: "IPv6 gateway",
+            defaultValue: "",
+            children: <Select options={ROUTED_GATEWAY_OPTIONS} />,
+          }),
+          getConfigurationRow({
+            formik,
+            name: "ipv6_host_address",
+            label: "IPv6 host address",
+            defaultValue: "",
+            children: <Input type="text" placeholder="e.g. fe80::1" />,
+          }),
+          getConfigurationRow({
+            formik,
+            name: "ipv6_host_tables",
+            label: "IPv6 host tables",
+            defaultValue: "",
+            children: <Input type="text" placeholder="e.g. 100,101" />,
           }),
         ]
       : []),

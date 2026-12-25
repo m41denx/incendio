@@ -27,6 +27,8 @@ import useSortTableData from "util/useSortTableData";
 import DocLink from "components/DocLink";
 import ProjectRichChip from "pages/projects/ProjectRichChip";
 import DsIcon from "components/DsIcon";
+import { useSupportedFeatures } from "context/useSupportedFeatures";
+import VolumeSnapshotSize from "./VolumeSnapshotSize";
 
 interface Props {
   volume: LxdStorageVolume;
@@ -39,6 +41,7 @@ const StorageVolumeSnapshots: FC<Props> = ({ volume }) => {
   const [isSmallScreen, setSmallScreen] = useState(figureCollapsedScreen());
   const notify = useNotify();
   const { project, isLoading: isProjectLoading } = useCurrentProject();
+  const { hasStorageVolumeSnapshotState } = useSupportedFeatures();
 
   const {
     data: volumeSnapshots,
@@ -111,6 +114,14 @@ const StorageVolumeSnapshots: FC<Props> = ({ volume }) => {
       sortKey: "expires_at",
       className: "expiration",
     },
+    ...(hasStorageVolumeSnapshotState
+      ? [
+          {
+            content: "Size",
+            className: "size",
+          },
+        ]
+      : []),
     { "aria-label": "Actions", className: "actions" },
   ];
 
@@ -157,6 +168,21 @@ const StorageVolumeSnapshots: FC<Props> = ({ volume }) => {
           "aria-label": "Expires at",
           className: "expiration",
         },
+        ...(hasStorageVolumeSnapshotState
+          ? [
+              {
+                content: (
+                  <VolumeSnapshotSize
+                    volume={volume}
+                    snapshotName={snapshot.name}
+                  />
+                ),
+                role: "cell",
+                "aria-label": "Size",
+                className: "size",
+              },
+            ]
+          : []),
         {
           content: actions,
           role: "cell",

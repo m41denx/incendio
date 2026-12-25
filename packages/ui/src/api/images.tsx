@@ -151,15 +151,24 @@ export const importImage = async (
   isPublic: boolean,
   setImportState: (value: UploadState) => void,
   project: string,
+  alias?: { name: string; description?: string },
 ): Promise<LxdOperationResponse> => {
   const params = new URLSearchParams();
   params.set("project", project);
+
+  const aliasHeader = alias?.name
+    ? new URLSearchParams({
+        alias: alias.name,
+        ...(alias.description ? { description: alias.description } : {}),
+      }).toString()
+    : undefined;
 
   return axios
     .post(`${ROOT_PATH}/1.0/images?${params.toString()}`, body, {
       headers: {
         "Content-Type": "application/octet-stream",
         "X-Incus-public": JSON.stringify(isPublic),
+        ...(aliasHeader ? { "X-Incus-aliases": aliasHeader } : {}),
       },
       onUploadProgress: (event) => {
         setImportState({

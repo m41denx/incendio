@@ -14,6 +14,26 @@ export const optionAllowBlock = [
   },
 ];
 
+export const optionAllowBlockFull = [
+  {
+    label: "Select option",
+    value: "",
+    disabled: true,
+  },
+  {
+    label: "Allow",
+    value: "allow",
+  },
+  {
+    label: "Block",
+    value: "block",
+  },
+  {
+    label: "Full",
+    value: "full",
+  },
+];
+
 export const optionAllowIsolatedUnprivileged = [
   {
     label: "Select option",

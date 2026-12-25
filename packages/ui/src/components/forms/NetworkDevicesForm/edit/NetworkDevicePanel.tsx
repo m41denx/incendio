@@ -35,6 +35,7 @@ import {
   bridgeType,
   ovnType,
   macvlanType,
+  routedType,
   sriovType,
   typesWithAcls,
 } from "util/networks";
@@ -78,6 +79,7 @@ const NetworkDevicePanel: FC<Props> = ({
     hasNicSriovMigration,
     hasNicSriovMigrationNative,
     hasNicBridgedVlanIngress,
+    hasNicRoutedAcls,
   } = useSupportedFeatures();
 
   const existingDeviceNames = getExistingDeviceNames(
@@ -404,14 +406,20 @@ const NetworkDevicePanel: FC<Props> = ({
   const selectedAcls = Array.from(new Set(networkAcls.concat(allSelectedAcls)));
 
   const getAclHelperText = (): ReactNode => {
-    if (supportsNicDeviceAcls(selectedNetwork)) {
+    if (supportsNicDeviceAcls(selectedNetwork, hasNicRoutedAcls)) {
       return networkAcls.length > 0
         ? "Some ACLs are inherited from the network. They cannot be deselected here."
         : undefined;
     }
 
+    if (selectedNetwork?.type === routedType) {
+      return "NIC ACLs on routed networks require Incus 7.7+ (nic_routed_acls).";
+    }
+
     if (!selectedNetwork || !typesWithAcls.includes(selectedNetwork.type)) {
-      return "ACLs require an OVN or a bridge network.";
+      return hasNicRoutedAcls
+        ? "ACLs require an OVN, bridge, or routed network."
+        : "ACLs require an OVN or a bridge network.";
     }
 
     const link = (
@@ -591,7 +599,10 @@ const NetworkDevicePanel: FC<Props> = ({
                 void formik.setFieldValue("acls", selectedItems.join(","));
               }}
               inheritedAcls={networkAcls}
-              canSelectManualAcls={supportsNicDeviceAcls(selectedNetwork)}
+              canSelectManualAcls={supportsNicDeviceAcls(
+                selectedNetwork,
+                hasNicRoutedAcls,
+              )}
               help={getAclHelperText()}
               label="Access Control Lists"
               availableAcls={acls}
@@ -604,8 +615,7 @@ const NetworkDevicePanel: FC<Props> = ({
               values={getDefaultEgressIngress()}
               disabled={
                 formik.values.acls?.length === 0 ||
-                (selectedNetwork?.type !== ovnType &&
-                  selectedNetwork?.type !== bridgeType)
+                !supportsNicDeviceAcls(selectedNetwork, hasNicRoutedAcls)
               }
               directionField={directionField}
             />

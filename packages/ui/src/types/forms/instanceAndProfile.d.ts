@@ -164,6 +164,7 @@ export interface SecurityPoliciesFormValues {
   security_iommu?: string;
   security_sev?: string;
   security_sev_policy_es?: string;
+  security_sev_policy_snp?: string;
   security_agent_metrics?: string;
   agent_nic_config?: string;
   security_protection_start?: string;

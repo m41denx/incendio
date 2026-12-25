@@ -701,6 +701,7 @@ export const uploadInstance = async (
   pool: string | undefined,
   setUploadState: (value: UploadState) => void,
   uploadController: AbortController,
+  copy?: boolean,
 ): Promise<LxdOperationResponse> => {
   const params = new URLSearchParams();
   if (project) {
@@ -713,6 +714,7 @@ export const uploadInstance = async (
         "Content-Type": "application/octet-stream",
         "X-Incus-name": name,
         "X-Incus-pool": pool,
+        ...(copy ? { "X-Incus-copy": "true" } : {}),
       },
       onUploadProgress: (event) => {
         setUploadState({
@@ -748,6 +750,32 @@ export const createInstanceBackup = async (
     .then((data: LxdOperationResponse) => {
       return data;
     });
+};
+
+export type InstanceRepairAction =
+  | "rebuild-config-volume"
+  | "rebuild-nvram"
+  | "discard-bitmaps";
+
+export const repairInstance = async (
+  instance: LxdInstance,
+  action: InstanceRepairAction,
+): Promise<LxdOperationResponse> => {
+  const params = new URLSearchParams();
+  params.set("project", instance.project);
+
+  return fetch(
+    `${ROOT_PATH}/1.0/instances/${encodeURIComponent(instance.name)}/debug/repair?${params.toString()}`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ action }),
+    },
+  )
+    .then(handleResponse)
+    .then((data: LxdOperationResponse) => data);
 };
 
 export const fetchInstancePreview = async (

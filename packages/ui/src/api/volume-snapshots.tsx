@@ -7,7 +7,11 @@ import {
   type BulkOperationResult,
 } from "util/promises";
 import type { LxdOperationResponse } from "types/operation";
-import type { LxdStorageVolume, LxdVolumeSnapshot } from "types/storage";
+import type {
+  LxdStorageVolume,
+  LxdStorageVolumeState,
+  LxdVolumeSnapshot,
+} from "types/storage";
 import type { LxdApiResponse } from "types/apiResponse";
 import type { EventQueue } from "context/eventQueue";
 import {
@@ -199,4 +203,21 @@ export const fetchStorageVolumeSnapshots = async (
         name: splitVolumeSnapshotName(snapshot.name).snapshotName,
       }));
     });
+};
+
+// Fetch storage volume snapshot state (usage/total size).
+// API extension: storage_volume_snapshot_state (Incus 7.8).
+export const fetchStorageVolumeSnapshotState = async (
+  volume: LxdStorageVolume,
+  snapshotName: string,
+): Promise<LxdStorageVolumeState> => {
+  const params = new URLSearchParams();
+  params.set("project", volume.project);
+  addTarget(params, volume.location);
+
+  return fetch(
+    `${ROOT_PATH}/1.0/storage-pools/${encodeURIComponent(volume.pool)}/volumes/${encodeURIComponent(volume.type)}/${encodeURIComponent(volume.name)}/snapshots/${encodeURIComponent(snapshotName)}/state?${params.toString()}`,
+  )
+    .then(handleResponse)
+    .then((data: LxdApiResponse<LxdStorageVolumeState>) => data.metadata);
 };
