@@ -1,3 +1,22 @@
+## 0.22-p19
+## What's Changed
+> **Needs Incus 7.6 or newer for the new features.** On older servers they stay hidden and the rest of the UI works as before.
+
+### ✨ New Features
+- (feat) **Incus 7.6** support:
+  - Virtual machines: **PXE boot** toggle (`boot.pxe`) in Boot settings and **`boot.priority`** on root disks, custom disks and NICs (including `skip` to exclude a device from the boot sequence)
+  - Networks: **OVN NIC security filtering** (`security.mac_filtering`, `security.ipv4_filtering`, `security.ipv6_filtering`) on OVN network devices
+  - Networks: **SR-IOV live migration** options (`failover` bridge and `variant` VFIO driver such as `mlx5`) on SR-IOV networks and NIC devices
+  - Networks: **BGP communities** (`bgp.communities`) on bridge and OVN networks
+  - Storage: **follow instance on migration** (`migration.follow_instance`) on custom filesystem and block volumes for VMs
+  - Clustering: **cluster healing delay** (`cluster.healing_delay`) in Cluster settings alongside the healing threshold
+  - Instances: show **VM disk I/O counters** (bytes and operations read/written) and **TPM endorsement keys** on the Overview Devices table
+  - Permissions: authorization scriptlet setup documents the new request fields (`URL`, `Path`, `Query`, `Method`) on `details`
+
+### 📦 Other changes
+- (fix) Instances: the **terminal** falls back to `sh` when the instance has no `bash`
+- (fix) IncusOS: API calls honour `ROOT_PATH` when served under a subpath
+
 ## 0.22-p18
 ## What's Changed
 > **Needs Incus 7.5 or newer.** On older servers these features stay hidden and the rest of the UI works as before.
