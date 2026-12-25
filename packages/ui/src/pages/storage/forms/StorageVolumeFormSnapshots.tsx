@@ -3,20 +3,29 @@ import { Input, Notification } from "@canonical/react-components";
 import type { FormikProps } from "formik/dist/types";
 import { getConfigurationRow } from "components/ConfigurationRow";
 import type { StorageVolumeFormValues } from "types/forms/storageVolume";
+import type { LxdStoragePool } from "types/storage";
 import SnapshotScheduleInput from "components/SnapshotScheduleInput";
 import DocLink from "components/DocLink";
 import { useCurrentProject } from "context/useCurrentProject";
+import { useSupportedFeatures } from "context/useSupportedFeatures";
 import { isSnapshotsDisabled } from "util/snapshots";
 import SnapshotDisabledWarningLink from "components/SnapshotDisabledWarningLink";
 import ScrollableConfigurationTable from "components/forms/ScrollableConfigurationTable";
 
 interface Props {
   formik: FormikProps<StorageVolumeFormValues>;
+  pool?: LxdStoragePool;
 }
 
-const StorageVolumeFormSnapshots: FC<Props> = ({ formik }) => {
+const StorageVolumeFormSnapshots: FC<Props> = ({ formik, pool }) => {
   const { project } = useCurrentProject();
+  const { hasStorageLvmSnapshotChunkSize } = useSupportedFeatures();
   const snapshotDisabled = isSnapshotsDisabled(project);
+  const showLvmChunkSize =
+    hasStorageLvmSnapshotChunkSize &&
+    (pool?.driver === "lvmcluster" ||
+      (pool?.driver === "lvm" &&
+        pool.config?.["lvm.use_thinpool"] === "false"));
 
   return (
     <>
@@ -80,6 +89,24 @@ const StorageVolumeFormSnapshots: FC<Props> = ({ formik }) => {
               />
             ),
           }),
+
+          ...(showLvmChunkSize
+            ? [
+                getConfigurationRow({
+                  formik,
+                  label: "LVM snapshot CoW chunk size",
+                  name: "lvm_snapshots_chunk_size",
+                  defaultValue: "",
+                  children: (
+                    <Input
+                      placeholder="e.g. 64KiB (4KiB–512KiB)"
+                      type="text"
+                      help="Power-of-two CoW chunk size for non-thinpool LVM snapshots."
+                    />
+                  ),
+                }),
+              ]
+            : []),
         ]}
       />
     </>

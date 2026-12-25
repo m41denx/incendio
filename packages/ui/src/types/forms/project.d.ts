@@ -58,6 +58,7 @@ export interface InstanceRestrictionFormValues {
   restricted_containers_privilege?: string;
   restricted_container_interception?: string;
   restrict_backups?: string;
+  restricted_backups_servers?: string;
   restrict_snapshots?: string;
   restricted_idmap_uid?: string;
   restricted_idmap_gid?: string;

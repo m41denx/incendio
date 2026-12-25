@@ -50,6 +50,7 @@ export const storagePoolFormFieldToPayloadName: Record<string, string> = {
   lvm_metadata_size: "lvm.metadata_size",
   lvm_thinpool_metadata_size: "lvm.thinpool_metadata_size",
   lvm_vg_force_reuse: "lvm.vg.force_reuse",
+  volume_lvm_snapshots_chunk_size: "volume.lvm.snapshots.chunk_size",
   linstor_resource_group_name: "linstor.resource_group.name",
   linstor_resource_group_place_count: "linstor.resource_group.place_count",
   linstor_resource_group_storage_pool: "linstor.resource_group.storage_pool",

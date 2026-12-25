@@ -135,6 +135,10 @@ export const toStoragePool = (
         [getPoolKey("lvm_thinpool_metadata_size")]:
           values.lvm_thinpool_metadata_size,
         [getPoolKey("lvm_vg_force_reuse")]: values.lvm_vg_force_reuse,
+        [getPoolKey("volume_lvm_snapshots_chunk_size")]:
+          values.lvm_use_thinpool === "false"
+            ? values.volume_lvm_snapshots_chunk_size
+            : undefined,
         size: hasValidSize ? values.size : undefined,
       };
     }

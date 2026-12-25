@@ -76,6 +76,7 @@ const NetworkDevicePanel: FC<Props> = ({
     hasOvnNicSecurityFiltering,
     hasNicSriovMigration,
     hasNicSriovMigrationNative,
+    hasNicBridgedVlanIngress,
   } = useSupportedFeatures();
 
   const existingDeviceNames = getExistingDeviceNames(
@@ -178,6 +179,7 @@ const NetworkDevicePanel: FC<Props> = ({
       boot_priority: device?.["boot.priority"] ?? "",
       macvlan_mode: device?.mode ?? "",
       vlan: device?.vlan ?? "",
+      vlan_ingress: device?.["vlan.ingress"] ?? "",
       security_trusted: device?.["security.trusted"] ?? "",
       security_mac_filtering: device?.["security.mac_filtering"] ?? "",
       security_ipv4_filtering: device?.["security.ipv4_filtering"] ?? "",
@@ -282,6 +284,7 @@ const NetworkDevicePanel: FC<Props> = ({
       const submitNetworkType = networkOptions.find(
         (n) => n.name === (values.network || values.parent),
       )?.type;
+      const isBridge = submitNetworkType === bridgeType;
       const isMacvlan = submitNetworkType === macvlanType;
       const isSriov = submitNetworkType === sriovType;
       const isOvn = submitNetworkType === ovnType;
@@ -309,12 +312,18 @@ const NetworkDevicePanel: FC<Props> = ({
         // selected network's type clears options that no longer apply.
         mode: isMacvlan ? values.macvlan_mode || undefined : undefined,
         vlan:
-          isMacvlan || isSriov || isOvn ? values.vlan || undefined : undefined,
+          isBridge || isMacvlan || isSriov || isOvn
+            ? values.vlan || undefined
+            : undefined,
+        "vlan.ingress":
+          isBridge && hasNicBridgedVlanIngress
+            ? values.vlan_ingress || undefined
+            : undefined,
         "security.trusted": isSriov
           ? values.security_trusted || undefined
           : undefined,
         "security.mac_filtering":
-          isSriov || (isOvn && hasOvnNicSecurityFiltering)
+          isBridge || isSriov || (isOvn && hasOvnNicSecurityFiltering)
             ? values.security_mac_filtering || undefined
             : undefined,
         "security.ipv4_filtering":

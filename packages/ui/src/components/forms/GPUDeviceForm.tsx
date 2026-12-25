@@ -36,6 +36,7 @@ import { ensureEditMode } from "util/editMode";
 import GPUDeviceInput from "components/forms/GPUDeviceInput";
 import { useProfiles } from "context/useProfiles";
 import { useSupportedFeatures } from "context/useSupportedFeatures";
+import type { EditInstanceFormValues } from "types/forms/instanceAndProfile";
 import DocLink from "components/DocLink";
 import DeviceName from "components/forms/DeviceName";
 import { isDeviceModified } from "util/formChangeCount";
@@ -51,7 +52,10 @@ const isValidClique = (value: string) =>
 
 const GPUDevicesForm: FC<Props> = ({ formik, project, target }) => {
   const notify = useNotify();
-  const { hasGpuPhysicalClique } = useSupportedFeatures();
+  const { hasGpuPhysicalClique, hasPciRebar } = useSupportedFeatures();
+  const isContainer =
+    formik.values.entityType === "instance" &&
+    (formik.values as EditInstanceFormValues).instanceType === "container";
 
   const {
     data: profiles = [],
@@ -208,7 +212,8 @@ const GPUDevicesForm: FC<Props> = ({ formik, project, target }) => {
         key === "id" ||
         key === "vendorid" ||
         key === "productid" ||
-        key === "nvidia.clique"
+        key === "nvidia.clique" ||
+        /^rebar\.[0-5]\.size$/.test(key)
       ) {
         return;
       }
@@ -283,6 +288,47 @@ const GPUDevicesForm: FC<Props> = ({ formik, project, target }) => {
           monoFont: false,
         }),
       );
+    }
+
+    if (hasPciRebar && !isContainer && (gpuType ?? "physical") === "physical") {
+      const deviceRecord = device as unknown as Record<
+        string,
+        string | undefined
+      >;
+      for (const bar of [0, 1, 2, 3, 4, 5] as const) {
+        const rebarKey = `rebar.${bar}.size`;
+        const fieldId = `devices-${index}-rebar-${bar}-size`;
+        customRows.push(
+          getInheritedDeviceRow({
+            label: `Resizable BAR ${bar} size`,
+            inheritValue: (
+              <Input
+                id={fieldId}
+                type="text"
+                placeholder="e.g. 8GiB"
+                value={deviceRecord[rebarKey] ?? ""}
+                disabled={!!formik.values.editRestriction}
+                title={formik.values.editRestriction}
+                help={
+                  bar === 0
+                    ? "PCIe Resizable BAR size for BAR 0–5 (VMs only, e.g. 256MiB, 8GiB)."
+                    : undefined
+                }
+                onChange={(e) => {
+                  ensureEditMode(formik);
+                  void formik.setFieldValue(`devices.${index}`, {
+                    ...device,
+                    [rebarKey]: e.target.value || undefined,
+                  });
+                }}
+                className="u-no-margin--bottom"
+              />
+            ),
+            readOnly: false,
+            monoFont: false,
+          }),
+        );
+      }
     }
   });
 

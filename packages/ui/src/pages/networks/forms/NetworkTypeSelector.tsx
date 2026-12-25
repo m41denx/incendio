@@ -117,6 +117,7 @@ const NetworkTypeSelector: FC<Props> = ({ formik }) => {
           formik.setFieldValue("mtu", undefined);
           formik.setFieldValue("ovn_ingress_mode", undefined);
           formik.setFieldValue("variant", undefined);
+          formik.setFieldValue("vlan_ingress", undefined);
         }
         if (value === macvlanType) {
           formik.setFieldValue("networkType", macvlanType);
@@ -147,6 +148,7 @@ const NetworkTypeSelector: FC<Props> = ({ formik }) => {
           formik.setFieldValue("ovn_ingress_mode", undefined);
           formik.setFieldValue("security_acls", []);
           formik.setFieldValue("variant", undefined);
+          formik.setFieldValue("vlan_ingress", undefined);
         }
         if (value === ovnType) {
           formik.setFieldValue("networkType", ovnType);
@@ -176,6 +178,7 @@ const NetworkTypeSelector: FC<Props> = ({ formik }) => {
           formik.setFieldValue("mtu", undefined);
           formik.setFieldValue("ovn_ingress_mode", undefined);
           formik.setFieldValue("variant", undefined);
+          formik.setFieldValue("vlan_ingress", undefined);
         }
         if (value === physicalType) {
           formik.setFieldValue("networkType", physicalType);
@@ -237,6 +240,7 @@ const NetworkTypeSelector: FC<Props> = ({ formik }) => {
           formik.setFieldValue("ipv6_l3only", undefined);
           formik.setFieldValue("ovn_ingress_mode", undefined);
           formik.setFieldValue("security_acls", []);
+          formik.setFieldValue("vlan_ingress", undefined);
         }
       }}
       value={formik.values.networkType}

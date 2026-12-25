@@ -56,6 +56,7 @@ export interface NetworkFormValues {
   security_acls: string[];
   variant?: string;
   vlan?: string;
+  vlan_ingress?: string;
   yaml?: string;
   entityType: "network";
   bareNetwork?: LxdNetwork;

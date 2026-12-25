@@ -2,7 +2,7 @@ import type { FC } from "react";
 import { CheckboxInput, Input, Select } from "@canonical/react-components";
 import type { FormikProps } from "formik";
 import type { NetworkDeviceFormValues } from "types/forms/networkDevice";
-import { macvlanType, sriovType, ovnType } from "util/networks";
+import { bridgeType, macvlanType, sriovType, ovnType } from "util/networks";
 import { useSupportedFeatures } from "context/useSupportedFeatures";
 
 interface Props {
@@ -32,12 +32,46 @@ const NetworkDeviceTypeOptions: FC<Props> = ({ formik, networkType }) => {
     hasOvnNicSecurityFiltering,
     hasNicSriovMigration,
     hasNicSriovMigrationNative,
+    hasNicBridgedVlanIngress,
   } = useSupportedFeatures();
 
   const toggle = (field: keyof NetworkDeviceFormValues) => () => {
     const current = formik.values[field] === "true";
     void formik.setFieldValue(field, current ? "" : "true");
   };
+
+  if (networkType === bridgeType) {
+    return (
+      <>
+        <CheckboxInput
+          id="security_mac_filtering"
+          label="MAC filtering (security.mac_filtering)"
+          checked={formik.values.security_mac_filtering === "true"}
+          onChange={toggle("security_mac_filtering")}
+        />
+        <p className="p-form-help-text u-no-margin--top">
+          Prevent the instance from spoofing another instance&rsquo;s MAC
+          address.
+        </p>
+        <Input
+          id="vlan"
+          label="VLAN ID"
+          type="number"
+          help="Untagged VLAN ID to attach the interface to (optional)."
+          {...formik.getFieldProps("vlan")}
+        />
+        {hasNicBridgedVlanIngress && (
+          <Input
+            id="vlan_ingress"
+            label="Ingress VLAN ID (vlan.ingress)"
+            type="number"
+            help="Asymmetric private VLAN ingress ID on native Linux bridges (requires VLAN ID and MAC filtering)."
+            {...formik.getFieldProps("vlan_ingress")}
+          />
+        )}
+      </>
+    );
+  }
 
   if (networkType === macvlanType) {
     return (

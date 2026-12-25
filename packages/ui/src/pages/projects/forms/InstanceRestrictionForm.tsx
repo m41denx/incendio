@@ -14,6 +14,7 @@ import {
 import { optionRenderer } from "util/formFields";
 import { getProjectKey } from "util/projectConfigFields";
 import type { LxdConfigPair } from "types/config";
+import { useSupportedFeatures } from "context/useSupportedFeatures";
 
 export const instanceRestrictionPayload = (
   values: InstanceRestrictionFormValues,
@@ -32,6 +33,8 @@ export const instanceRestrictionPayload = (
     [getProjectKey("restricted_container_interception")]:
       values.restricted_container_interception,
     [getProjectKey("restrict_backups")]: values.restrict_backups,
+    [getProjectKey("restricted_backups_servers")]:
+      values.restricted_backups_servers,
     [getProjectKey("restrict_snapshots")]: values.restrict_snapshots,
     [getProjectKey("restricted_idmap_uid")]: values.restricted_idmap_uid,
     [getProjectKey("restricted_idmap_gid")]: values.restricted_idmap_gid,
@@ -43,6 +46,8 @@ interface Props {
 }
 
 const InstanceRestrictionForm: FC<Props> = ({ formik }) => {
+  const { hasStorageVolumeBackupImport } = useSupportedFeatures();
+
   return (
     <ScrollableConfigurationTable
       rows={[
@@ -109,6 +114,23 @@ const InstanceRestrictionForm: FC<Props> = ({ formik }) => {
           readOnlyRenderer: (val) => optionRenderer(val, optionAllowBlock),
           children: <Select options={optionAllowBlock} />,
         }),
+
+        ...(hasStorageVolumeBackupImport
+          ? [
+              getConfigurationRow({
+                formik,
+                name: "restricted_backups_servers",
+                label: "Allowed backup import servers",
+                defaultValue: "",
+                children: (
+                  <Input
+                    placeholder="e.g. backups.example.com,10.0.0.5:9000"
+                    type="text"
+                  />
+                ),
+              }),
+            ]
+          : []),
 
         getConfigurationRow({
           formik,

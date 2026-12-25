@@ -15,6 +15,7 @@ export interface StorageVolumeFormValues {
   snapshots_expiry?: string;
   snapshots_pattern?: string;
   snapshots_schedule?: string;
+  lvm_snapshots_chunk_size?: string;
   block_filesystem?: string;
   block_mount_options?: string;
   block_type?: string;

@@ -64,6 +64,7 @@ export interface LxdNetworkConfig {
   parent?: string;
   variant?: string;
   vlan?: string;
+  "vlan.ingress"?: string;
   [key: `user.${string}`]: string;
   [key: `volatile.${string}`]: string;
   "security.acls.default.egress.action"?: string;
@@ -239,6 +240,7 @@ export interface LxdNetworkAllocation {
   hwaddr: string;
   nat: string;
   network: string;
+  project?: string;
   type: "instance" | "network" | "network-forward";
   used_by: string;
 }

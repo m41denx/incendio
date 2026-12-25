@@ -50,8 +50,11 @@ interface Props {
 }
 
 const NetworkFormMain: FC<Props> = ({ formik, project, isClustered }) => {
-  const { hasNicSriovMigration, hasNicSriovMigrationNative } =
-    useSupportedFeatures();
+  const {
+    hasNicSriovMigration,
+    hasNicSriovMigrationNative,
+    hasNicBridgedVlanIngress,
+  } = useSupportedFeatures();
   const getFormProps = (id: "network" | "name" | "description" | "parent") => {
     return {
       id: id,
@@ -129,6 +132,45 @@ const NetworkFormMain: FC<Props> = ({ formik, project, isClustered }) => {
           <>
             <NetworkMTUField formik={formik} />
             <NetworkVlanField formik={formik} />
+            {hasNicBridgedVlanIngress && (
+              <div className="general-field">
+                <div className="general-field-label can-edit">
+                  <Label forId="vlan_ingress">Ingress VLAN ID</Label>
+                </div>
+                <div
+                  className="general-field-content"
+                  key={formik.values.readOnly ? "read" : "edit"}
+                >
+                  {formik.values.readOnly ? (
+                    <>
+                      {formik.values.vlan_ingress || "-"}
+                      <Button
+                        onClick={() => {
+                          ensureEditMode(formik);
+                          focusField("vlan_ingress");
+                        }}
+                        className="u-no-margin--bottom"
+                        type="button"
+                        appearance="base"
+                        title={formik.values.editRestriction ?? "Edit"}
+                        hasIcon
+                        disabled={!!formik.values.editRestriction}
+                      >
+                        <Icon name="edit" />
+                      </Button>
+                    </>
+                  ) : (
+                    <Input
+                      {...formik.getFieldProps("vlan_ingress")}
+                      id="vlan_ingress"
+                      type="number"
+                      placeholder="Enter ingress VLAN ID"
+                      help="Asymmetric private VLAN ingress ID on native Linux bridges (requires VLAN ID)"
+                    />
+                  )}
+                </div>
+              </div>
+            )}
           </>
         )}
         {formik.values.networkType === macvlanType && isManagedNetwork && (

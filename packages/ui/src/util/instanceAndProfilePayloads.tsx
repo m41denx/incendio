@@ -362,6 +362,7 @@ export const bootPayload = (values: BootFormValues) => {
       values.boot_host_shutdown_timeout?.toString(),
     [getInstanceField("boot_mode")]: values.boot_mode?.toString(),
     [getInstanceField("boot_pxe")]: values.boot_pxe,
+    [getInstanceField("boot_kernel_cmdline")]: values.boot_kernel_cmdline,
     [getInstanceField("boot_stop_priority")]:
       values.boot_stop_priority?.toString(),
     [getInstanceField("boot_autorestart")]: values.boot_autorestart,
@@ -725,6 +726,7 @@ const getEditValues = (
     boot_host_shutdown_timeout: item.config["boot.host_shutdown_timeout"],
     boot_mode: item.config["boot.mode"],
     boot_pxe: item.config["boot.pxe"],
+    boot_kernel_cmdline: item.config["boot.kernel.cmdline"],
     boot_stop_priority: item.config["boot.stop.priority"],
     boot_autorestart: item.config["boot.autorestart"],
     boot_host_shutdown_action: item.config["boot.host_shutdown_action"],

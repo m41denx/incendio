@@ -45,6 +45,7 @@ const storageVolumeFormFieldToPayloadName: Record<string, string> = {
   snapshots_expiry: "snapshots.expiry",
   snapshots_pattern: "snapshots.pattern",
   snapshots_schedule: "snapshots.schedule",
+  lvm_snapshots_chunk_size: "lvm.snapshots.chunk_size",
   block_filesystem: "block.filesystem",
   block_mount_options: "block.mount_options",
   block_type: "block.type",

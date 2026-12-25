@@ -133,6 +133,9 @@ export const toNetwork = (values: NetworkFormValues): Partial<LxdNetwork> => {
         values.security_acls_default_ingress,
       [getNetworkKey("variant")]: values.variant,
       [getNetworkKey("vlan")]: values.vlan ? values.vlan.toString() : undefined,
+      [getNetworkKey("vlan_ingress")]: values.vlan_ingress
+        ? values.vlan_ingress.toString()
+        : undefined,
     },
   };
 };

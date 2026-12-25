@@ -84,6 +84,28 @@ export const useSupportedFeatures = () => {
     ),
     // TPM endorsement keys in instance state (7.6).
     hasInstancesStateTpm: apiExtensions.has("instances_state_tpm"),
+    // Direct Linux boot kernel command line override (7.7).
+    hasKernelBoot: apiExtensions.has("kernel_boot"),
+    // Project field on /1.0/network-allocations entries (7.7).
+    hasNetworkAllocationsProject: apiExtensions.has(
+      "network_allocations_project",
+    ),
+    // keep_paused on cross-server VM live migration (7.7).
+    hasInstanceMigrationKeepPaused: apiExtensions.has(
+      "instance_migration_keep_paused",
+    ),
+    // Custom volume backup import from URL and restricted.backups.servers (7.7).
+    hasStorageVolumeBackupImport: apiExtensions.has(
+      "storage_volume_backup_import",
+    ),
+    // LVM non-thinpool snapshot CoW chunk size (7.7).
+    hasStorageLvmSnapshotChunkSize: apiExtensions.has(
+      "storage_lvm_snapshot_chunk_size",
+    ),
+    // vlan.ingress on bridged/physical NICs and physical networks (7.7).
+    hasNicBridgedVlanIngress: apiExtensions.has("nic_bridged_vlan_ingress"),
+    // PCIe Resizable BAR (rebar.<N>.size) on PCI and physical GPU devices (7.7).
+    hasPciRebar: apiExtensions.has("pci_rebar"),
     // Incus has no placement-groups API; Incendio emulates LXD's groups with
     // its own placement scriptlet (util/placementGroups.ts), which only
     // matters when there are cluster members to choose from.

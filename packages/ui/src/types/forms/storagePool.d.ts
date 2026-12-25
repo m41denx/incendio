@@ -49,6 +49,7 @@ export interface StoragePoolFormValues {
   lvm_metadata_size?: string;
   lvm_thinpool_metadata_size?: string;
   lvm_vg_force_reuse?: string;
+  volume_lvm_snapshots_chunk_size?: string;
   linstor_resource_group_name?: string;
   linstor_resource_group_place_count?: string;
   linstor_resource_group_storage_pool?: string;

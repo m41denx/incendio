@@ -6,12 +6,16 @@ import { Input, Select } from "@canonical/react-components";
 import { optionTrueFalse } from "util/options";
 import { optionRenderer } from "util/formFields";
 import ScrollableConfigurationTable from "components/forms/ScrollableConfigurationTable";
+import { useSupportedFeatures } from "context/useSupportedFeatures";
 
 interface Props {
   formik: FormikProps<StoragePoolFormValues>;
 }
 
 const StoragePoolFormLVM: FC<Props> = ({ formik }) => {
+  const { hasStorageLvmSnapshotChunkSize } = useSupportedFeatures();
+  const isThinPoolEnabled = formik.values.lvm_use_thinpool !== "false";
+
   return (
     <ScrollableConfigurationTable
       rows={[
@@ -61,6 +65,27 @@ const StoragePoolFormLVM: FC<Props> = ({ formik }) => {
           children: <Select options={optionTrueFalse} />,
           readOnlyRenderer: (value) => optionRenderer(value, optionTrueFalse),
         }),
+        ...(hasStorageLvmSnapshotChunkSize
+          ? [
+              getConfigurationRow({
+                formik,
+                label: "Snapshot CoW chunk size",
+                name: "volume_lvm_snapshots_chunk_size",
+                defaultValue: "",
+                disabled: isThinPoolEnabled,
+                disabledReason: isThinPoolEnabled
+                  ? "Only available when thin pool is disabled (lvm.use_thinpool=false)"
+                  : undefined,
+                children: (
+                  <Input
+                    type="text"
+                    placeholder="e.g. 64KiB (4KiB–512KiB)"
+                    disabled={isThinPoolEnabled}
+                  />
+                ),
+              }),
+            ]
+          : []),
       ]}
     />
   );

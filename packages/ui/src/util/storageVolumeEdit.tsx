@@ -17,6 +17,7 @@ export const getStorageVolumeEditValues = (
     snapshots_expiry: volume.config["snapshots.expiry"],
     snapshots_pattern: volume.config["snapshots.pattern"],
     snapshots_schedule: volume.config["snapshots.schedule"],
+    lvm_snapshots_chunk_size: volume.config["lvm.snapshots.chunk_size"],
     block_filesystem: volume.config["block.filesystem"],
     block_mount_options: volume.config["block.mount_options"],
     block_type: volume.config["block.type"],

@@ -3,6 +3,7 @@ import {
   Button,
   Form,
   Input,
+  RadioInput,
   useNotify,
   useToastNotification,
 } from "@canonical/react-components";
@@ -24,7 +25,7 @@ import * as Yup from "yup";
 import classnames from "classnames";
 import ResourceLink from "components/ResourceLink";
 import ResourceLabel from "components/ResourceLabel";
-import { uploadVolume } from "api/storage-volumes";
+import { importVolumeFromUrl, uploadVolume } from "api/storage-volumes";
 import {
   getVolumeDetailUrl,
   testDuplicateStorageVolumeName,
@@ -33,6 +34,7 @@ import ClusterMemberSelector from "pages/cluster/ClusterMemberSelector";
 import { useStoragePools } from "context/useStoragePools";
 import { isClusterLocalDriver } from "util/storagePool";
 import { useClusterMembers } from "context/useClusterMembers";
+import { useSupportedFeatures } from "context/useSupportedFeatures";
 
 import type { UploadVolumeBackupFileFormValues } from "types/forms/uploadVolumeBackupFile";
 interface Props {
@@ -49,6 +51,7 @@ const UploadVolumeBackupFileForm: FC<Props> = ({
   defaultVolumeName,
 }) => {
   const { project, isLoading } = useCurrentProject();
+  const { hasStorageVolumeBackupImport } = useSupportedFeatures();
   const eventQueue = useEventQueue();
   const toastNotify = useToastNotification();
   const notify = useNotify();
@@ -102,10 +105,47 @@ const UploadVolumeBackupFileForm: FC<Props> = ({
   };
 
   const handleUpload = (values: UploadVolumeBackupFileFormValues) => {
+    const targetClusterMember = isCMSDriver ? values.clusterMember : "";
+
+    if (values.sourceType === "url") {
+      importVolumeFromUrl(
+        values.backupUrl.trim(),
+        values.name,
+        project?.name ?? "",
+        values.pool,
+        targetClusterMember,
+      )
+        .then((operation) => {
+          toastNotify.info(
+            <>
+              Started importing volume{" "}
+              <ResourceLabel bold type="volume" value={values.name} /> from URL.
+            </>,
+          );
+
+          eventQueue.set(
+            operation.metadata.id,
+            () => {
+              handleSuccess(values.name, values.clusterMember, values.pool);
+            },
+            handleFailure,
+            handleFinish,
+          );
+
+          handleCloseModal();
+          navigate(
+            `${ROOT_PATH}/ui/project/${encodeURIComponent(project?.name ?? "")}/storage/volumes`,
+          );
+        })
+        .catch((e: unknown) => {
+          notify.failure("Volume import failed", e);
+          formik.setSubmitting(false);
+        });
+      return;
+    }
+
     const uploadController = new AbortController();
     setUploadAbort(uploadController);
-
-    const targetClusterMember = isCMSDriver ? values.clusterMember : "";
 
     uploadVolume(
       values.volumeFile,
@@ -148,9 +188,11 @@ const UploadVolumeBackupFileForm: FC<Props> = ({
 
   const formik = useFormik<UploadVolumeBackupFileFormValues>({
     initialValues: {
+      sourceType: "file",
       name: defaultVolumeName || "",
       pool: "", // will be set by StoragePoolSelector
       volumeFile: null,
+      backupUrl: "",
       clusterMember: clusterMembers?.[0]?.server_name ?? "",
     },
     validateOnMount: true,
@@ -164,7 +206,19 @@ const UploadVolumeBackupFileForm: FC<Props> = ({
             volumeNameAbort,
           ),
         )
-        .optional(),
+        .when("sourceType", {
+          is: "url",
+          then: (schema) => schema.required("Volume name is required"),
+          otherwise: (schema) => schema.optional(),
+        }),
+      backupUrl: Yup.string().when("sourceType", {
+        is: "url",
+        then: (schema) =>
+          schema
+            .url("Please enter a valid HTTP or HTTPS URL")
+            .required("Backup URL is required"),
+        otherwise: (schema) => schema.optional(),
+      }),
     }),
     onSubmit: handleUpload,
   });
@@ -203,8 +257,14 @@ const UploadVolumeBackupFileForm: FC<Props> = ({
     }
   };
 
-  const noFileSelectedMessage = !formik.values.volumeFile
-    ? "Please select a file before adding custom configuration."
+  const isUrlSource = formik.values.sourceType === "url";
+  const hasSource = isUrlSource
+    ? formik.values.backupUrl.trim().length > 0
+    : !!formik.values.volumeFile;
+  const noSourceSelectedMessage = !hasSource
+    ? isUrlSource
+      ? "Please enter a backup URL before adding custom configuration."
+      : "Please select a file before adding custom configuration."
     : "";
 
   return (
@@ -213,24 +273,59 @@ const UploadVolumeBackupFileForm: FC<Props> = ({
         onSubmit={formik.handleSubmit}
         className={classnames({ "u-hide": uploadState })}
       >
-        <Input
-          id="volume-file"
-          name="volumeFile"
-          type="file"
-          accept=".tar, application/gzip, application/x-bzip, application/x-xz, application/x-lzma, application/x-squashfs, application/x-qcow2, application/zstd"
-          label="Incus backup archive (.tar.gz)"
-          onChange={(e) => void changeFile(e)}
-        />
+        {hasStorageVolumeBackupImport && (
+          <div className="u-flex u-gap--medium u-sv1">
+            <RadioInput
+              id="volume-source-file"
+              name="sourceType"
+              label="Local file"
+              checked={!isUrlSource}
+              onChange={() => {
+                void formik.setFieldValue("sourceType", "file");
+              }}
+            />
+            <RadioInput
+              id="volume-source-url"
+              name="sourceType"
+              label="Remote URL"
+              checked={isUrlSource}
+              onChange={() => {
+                void formik.setFieldValue("sourceType", "url");
+              }}
+            />
+          </div>
+        )}
+        {isUrlSource ? (
+          <Input
+            {...formik.getFieldProps("backupUrl")}
+            id="backup-url"
+            type="url"
+            label="Backup archive URL"
+            placeholder="https://example.com/backup.tar.gz"
+            help="Incus downloads and imports the backup archive directly from this URL."
+            error={formik.touched.backupUrl ? formik.errors.backupUrl : null}
+          />
+        ) : (
+          <Input
+            id="volume-file"
+            name="volumeFile"
+            type="file"
+            accept=".tar, application/gzip, application/x-bzip, application/x-xz, application/x-lzma, application/x-squashfs, application/x-qcow2, application/zstd"
+            label="Incus backup archive (.tar.gz)"
+            onChange={(e) => void changeFile(e)}
+          />
+        )}
         <Input
           {...formik.getFieldProps("name")}
           id="name"
           type="text"
           label="New volume name"
           placeholder="Enter name"
+          required={isUrlSource}
           onChange={formik.handleChange}
           error={formik.touched.name ? formik.errors.name : null}
-          disabled={!!noFileSelectedMessage}
-          title={noFileSelectedMessage}
+          disabled={!!noSourceSelectedMessage}
+          title={noSourceSelectedMessage}
         />
         <StoragePoolSelector
           value={formik.values.pool}
@@ -240,19 +335,19 @@ const UploadVolumeBackupFileForm: FC<Props> = ({
           selectProps={{
             id: "volume-import-pool",
             label: "Storage pool",
-            disabled: isLoading || !!noFileSelectedMessage,
-            title: noFileSelectedMessage,
+            disabled: isLoading || !!noSourceSelectedMessage,
+            title: noSourceSelectedMessage,
           }}
         />
         <ClusterMemberSelector
           {...formik.getFieldProps("clusterMember")}
           id="clusterMember"
           label="Target cluster member"
-          disabled={!!noFileSelectedMessage || !isCMSDriver}
+          disabled={!!noSourceSelectedMessage || !isCMSDriver}
           disableReason={
             !isCMSDriver
               ? "The selected pool is not cluster specific"
-              : noFileSelectedMessage
+              : noSourceSelectedMessage
           }
         />
       </Form>
@@ -273,11 +368,12 @@ const UploadVolumeBackupFileForm: FC<Props> = ({
             !formik.isValid ||
             formik.isSubmitting ||
             isLoading ||
-            !formik.values.volumeFile
+            !hasSource ||
+            (isUrlSource && !formik.values.name.trim())
           }
           onClick={() => void formik.submitForm()}
         >
-          Upload and create
+          {isUrlSource ? "Import and create" : "Upload and create"}
         </ActionButton>
       </footer>
     </>

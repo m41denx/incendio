@@ -98,6 +98,8 @@ export const toStoragePoolFormValues = (
     lvm_metadata_size: pool.config?.["lvm.metadata_size"],
     lvm_thinpool_metadata_size: pool.config?.["lvm.thinpool_metadata_size"],
     lvm_vg_force_reuse: pool.config?.["lvm.vg.force_reuse"],
+    volume_lvm_snapshots_chunk_size:
+      pool.config?.["volume.lvm.snapshots.chunk_size"],
     linstor_resource_group_name: pool.config?.["linstor.resource_group.name"],
     linstor_resource_group_place_count:
       pool.config?.["linstor.resource_group.place_count"],
@@ -148,6 +150,7 @@ export const handleConfigKeys = [
   "lvm.metadata_size",
   "lvm.thinpool_metadata_size",
   "lvm.vg.force_reuse",
+  "volume.lvm.snapshots.chunk_size",
   "linstor.resource_group.name",
   "linstor.resource_group.place_count",
   "linstor.resource_group.storage_pool",

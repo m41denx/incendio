@@ -454,3 +454,40 @@ export const uploadVolume = async (
     )
     .then((response: AxiosResponse<LxdOperationResponse>) => response.data);
 };
+
+// Import a custom storage volume backup directly from an HTTP(S) URL.
+// API extension: storage_volume_backup_import (Incus 7.7).
+export const importVolumeFromUrl = async (
+  url: string,
+  name: string,
+  project: string,
+  pool: string,
+  target: string,
+): Promise<LxdOperationResponse> => {
+  const params = new URLSearchParams();
+  params.set("project", project);
+  addTarget(params, target);
+
+  return fetch(
+    `${ROOT_PATH}/1.0/storage-pools/${encodeURIComponent(pool)}/volumes/custom?${params.toString()}`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        name,
+        type: "custom",
+        source: {
+          type: "backup",
+          backup: {
+            type: "url",
+            url,
+          },
+        },
+      }),
+    },
+  )
+    .then(handleResponse)
+    .then((data: LxdOperationResponse) => data);
+};

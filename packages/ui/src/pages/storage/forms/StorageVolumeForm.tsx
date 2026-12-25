@@ -57,6 +57,8 @@ export const volumeFormToPayload = (
       [getVolumeKey("snapshots_expiry")]: values.snapshots_expiry,
       [getVolumeKey("snapshots_pattern")]: values.snapshots_pattern,
       [getVolumeKey("snapshots_schedule")]: values.snapshots_schedule,
+      [getVolumeKey("lvm_snapshots_chunk_size")]:
+        values.lvm_snapshots_chunk_size,
       [getVolumeKey("block_filesystem")]: values.block_filesystem,
       [getVolumeKey("block_mount_options")]: values.block_mount_options,
       [getVolumeKey("block_type")]: values.block_type,
@@ -123,8 +125,12 @@ const StorageVolumeForm: FC<Props> = ({ formik, section, setSection }) => {
   useEffect(updateFormHeight, [notify.notification?.message]);
   useListener(window, updateFormHeight, "resize", true);
 
-  const poolDriver =
-    pools.find((item) => item.name === formik.values.pool)?.driver ?? "";
+  const selectedPool = pools.find((item) => item.name === formik.values.pool);
+  const poolDriver = selectedPool?.driver ?? "";
+  const supportsLvmSnapshotChunkSize =
+    poolDriver === "lvmcluster" ||
+    (poolDriver === "lvm" &&
+      selectedPool?.config?.["lvm.use_thinpool"] === "false");
 
   if (pools.length > 0) {
     const invalidFields: (keyof StorageVolumeFormValues)[] = [];
@@ -136,6 +142,9 @@ const StorageVolumeForm: FC<Props> = ({ formik, section, setSection }) => {
     }
     if (poolDriver !== "btrfs") {
       invalidFields.push(...getBtrfsVolumeFormFields());
+    }
+    if (!supportsLvmSnapshotChunkSize) {
+      invalidFields.push("lvm_snapshots_chunk_size");
     }
     for (const field of invalidFields) {
       if (formik.values[field] !== undefined) {
@@ -167,7 +176,7 @@ const StorageVolumeForm: FC<Props> = ({ formik, section, setSection }) => {
             />
           )}
           {section === slugify(SNAPSHOTS) && (
-            <StorageVolumeFormSnapshots formik={formik} />
+            <StorageVolumeFormSnapshots formik={formik} pool={selectedPool} />
           )}
           {section === slugify(FILESYSTEM) && (
             <StorageVolumeFormBlock formik={formik} />

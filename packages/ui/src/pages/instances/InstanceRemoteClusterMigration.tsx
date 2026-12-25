@@ -2,6 +2,7 @@ import { useEffect, useState, type FC } from "react";
 import {
   ActionButton,
   Button,
+  CheckboxInput,
   Icon,
   Notification,
   Spinner,
@@ -13,6 +14,7 @@ import type { InstanceMigrationBundle } from "types/migration";
 import { startInstanceMigration } from "api/instances";
 import { useSettings } from "context/useSettings";
 import { useEventQueue } from "context/eventQueue";
+import { useSupportedFeatures } from "context/useSupportedFeatures";
 import { InstanceRichChip } from "pages/instances/InstanceRichChip";
 
 interface Props {
@@ -25,6 +27,7 @@ interface Props {
 // instance in into a single copyable bundle string.
 const InstanceRemoteClusterMigration: FC<Props> = ({ instance, onCancel }) => {
   const { data: settings } = useSettings();
+  const { hasInstanceMigrationKeepPaused } = useSupportedFeatures();
   const eventQueue = useEventQueue();
   const toastNotify = useToastNotification();
   const [bundle, setBundle] = useState("");
@@ -32,6 +35,11 @@ const InstanceRemoteClusterMigration: FC<Props> = ({ instance, onCancel }) => {
   const [error, setError] = useState("");
   const [succeeded, setSucceeded] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [keepPaused, setKeepPaused] = useState(false);
+
+  const isLiveVm =
+    instance.type === "virtual-machine" && instance.status === "Running";
+  const showKeepPausedOption = isLiveVm && hasInstanceMigrationKeepPaused;
 
   const chip = (
     <InstanceRichChip
@@ -62,7 +70,7 @@ const InstanceRemoteClusterMigration: FC<Props> = ({ instance, onCancel }) => {
     setLoading(true);
     setError("");
     setSucceeded(false);
-    startInstanceMigration(instance)
+    startInstanceMigration(instance, { keepPaused })
       .then((operation) => {
         // The source operation stays open until a remote cluster connects and
         // pulls. Track it so the user is notified whether it succeeds or fails
@@ -98,9 +106,7 @@ const InstanceRemoteClusterMigration: FC<Props> = ({ instance, onCancel }) => {
           certificate,
           operation: `/1.0/operations/${operation.metadata.id}`,
           secrets: operation.metadata.metadata ?? {},
-          live:
-            instance.type === "virtual-machine" &&
-            instance.status === "Running",
+          live: isLiveVm,
         };
         setBundle(btoa(JSON.stringify(payload)));
       })
@@ -112,12 +118,18 @@ const InstanceRemoteClusterMigration: FC<Props> = ({ instance, onCancel }) => {
       });
   };
 
-  // Generate as soon as the prerequisites are available.
+  // Auto-generate immediately when there are no pre-start options to choose.
   useEffect(() => {
-    if (canGenerate && !bundle && !isLoading && !error) {
+    if (
+      canGenerate &&
+      !showKeepPausedOption &&
+      !bundle &&
+      !isLoading &&
+      !error
+    ) {
       generate();
     }
-  }, [canGenerate]);
+  }, [canGenerate, showKeepPausedOption]);
 
   return (
     <>
@@ -133,6 +145,24 @@ const InstanceRemoteClusterMigration: FC<Props> = ({ instance, onCancel }) => {
             This server does not expose a network address and certificate, so it
             cannot be reached by a remote cluster for migration.
           </Notification>
+        )}
+        {showKeepPausedOption && !bundle && !succeeded && (
+          <>
+            <CheckboxInput
+              id="keep-paused"
+              label="Leave source VM paused after live migration"
+              checked={keepPaused}
+              disabled={!canGenerate || isLoading}
+              onChange={() => {
+                setKeepPaused((prev) => !prev);
+              }}
+            />
+            <p className="p-form-help-text u-no-margin--top">
+              Keeps the VM paused on this server after the transfer completes
+              instead of stopping it, so you can verify it on the target cluster
+              first.
+            </p>
+          </>
         )}
         {error && (
           <Notification severity="negative" title="Migration failed">

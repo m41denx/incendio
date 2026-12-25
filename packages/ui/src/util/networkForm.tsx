@@ -84,6 +84,7 @@ export const toNetworkFormValues = (
     security_acls: getNetworkAcls(network),
     variant: network.config.variant,
     vlan: network.config.vlan,
+    vlan_ingress: network.config["vlan.ingress"],
     parentPerClusterMember,
     entityType: "network",
     bareNetwork: network,

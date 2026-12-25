@@ -316,9 +316,13 @@ export const migrateInstanceBulk = async (
 // server to connect.
 export const startInstanceMigration = async (
   instance: LxdInstance,
+  options?: { keepPaused?: boolean },
 ): Promise<LxdOperationResponse> => {
   const params = new URLSearchParams();
   params.set("project", instance.project);
+
+  const isLiveVm =
+    instance.type === "virtual-machine" && instance.status === "Running";
 
   return fetch(
     `${ROOT_PATH}/1.0/instances/${encodeURIComponent(instance.name)}?${params.toString()}`,
@@ -329,8 +333,8 @@ export const startInstanceMigration = async (
       },
       body: JSON.stringify({
         migration: true,
-        live:
-          instance.type === "virtual-machine" && instance.status === "Running",
+        live: isLiveVm,
+        ...(isLiveVm && options?.keepPaused ? { keep_paused: true } : {}),
       }),
     },
   )

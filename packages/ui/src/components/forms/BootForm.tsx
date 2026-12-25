@@ -14,7 +14,8 @@ interface Props {
 }
 
 const BootForm: FC<Props> = ({ formik }) => {
-  const { hasInstanceBootMode, hasVmBootPrioritySkip } = useSupportedFeatures();
+  const { hasInstanceBootMode, hasVmBootPrioritySkip, hasKernelBoot } =
+    useSupportedFeatures();
   const isInstance = formik.values.entityType === "instance";
   const isVmOnlyDisabled =
     isInstance &&
@@ -86,14 +87,38 @@ const BootForm: FC<Props> = ({ formik }) => {
                 label: "PXE boot (VMs only)",
                 name: "boot_pxe",
                 defaultValue: "",
-                disabled: isVmOnlyDisabled,
-                disabledReason: isVmOnlyDisabled
-                  ? "Only available for virtual machines"
-                  : undefined,
+                disabled: !isInstance || isVmOnlyDisabled,
+                disabledReason: !isInstance
+                  ? "Must be set on the VM instance directly (not inherited from profiles)"
+                  : isVmOnlyDisabled
+                    ? "Only available for virtual machines"
+                    : undefined,
                 readOnlyRenderer: (val) => optionRenderer(val, optionTrueFalse),
                 children: (
                   <Select
                     options={optionTrueFalse}
+                    disabled={!isInstance || isVmOnlyDisabled}
+                  />
+                ),
+              }),
+            ]
+          : []),
+
+        ...(hasKernelBoot
+          ? [
+              getConfigurationRow({
+                formik,
+                label: "Kernel command line (VMs only)",
+                name: "boot_kernel_cmdline",
+                defaultValue: "",
+                disabled: isVmOnlyDisabled,
+                disabledReason: isVmOnlyDisabled
+                  ? "Only available for virtual machines"
+                  : undefined,
+                children: (
+                  <Input
+                    placeholder="e.g. console=ttyS0 quiet"
+                    type="text"
                     disabled={isVmOnlyDisabled}
                   />
                 ),

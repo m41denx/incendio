@@ -60,7 +60,7 @@ const OtherDeviceForm: FC<Props> = ({ formik, project }) => {
     (formik.values as EditInstanceFormValues).instanceType ===
       "virtual-machine";
 
-  const { hasMetadataConfiguration } = useSupportedFeatures();
+  const { hasMetadataConfiguration, hasPciRebar } = useSupportedFeatures();
 
   const { data: configOptions, isLoading: isConfigOptionsLoading } = useQuery({
     queryKey: [queryKeys.configOptions],
@@ -295,7 +295,8 @@ const OtherDeviceForm: FC<Props> = ({ formik, project }) => {
       const key = `devices.${index}.${field.key}`;
       const value = device[field.key as keyof LxdDeviceValue];
 
-      if (field.key === "name") {
+      // Skip name and placeholder template keys (e.g. rebar.<N>.size in 7.7+).
+      if (field.key === "name" || field.key.includes("<")) {
         return;
       }
 
@@ -351,6 +352,50 @@ const OtherDeviceForm: FC<Props> = ({ formik, project }) => {
         }),
       );
     });
+
+    if (hasPciRebar && device.type === "pci" && !isContainer) {
+      const deviceRecord = device as unknown as Record<
+        string,
+        string | undefined
+      >;
+      for (const bar of [0, 1, 2, 3, 4, 5] as const) {
+        const rebarKey = `rebar.${bar}.size`;
+        const fieldId = `devices-${index}-rebar-${bar}-size`;
+        customRows.push(
+          getConfigurationRowBase({
+            className: "no-border-top inherited-with-form u-text--muted",
+            configuration: (
+              <Label forId={fieldId}>Resizable BAR {bar} size</Label>
+            ),
+            inherited: (
+              <Input
+                id={fieldId}
+                type="text"
+                placeholder="e.g. 8GiB"
+                value={deviceRecord[rebarKey] ?? ""}
+                help={
+                  bar === 0
+                    ? "PCIe Resizable BAR size for BAR 0–5 (VMs only, e.g. 256MiB, 8GiB)."
+                    : undefined
+                }
+                helpClassName="configuration-help"
+                className="u-no-margin--bottom"
+                disabled={!!formik.values.editRestriction}
+                title={formik.values.editRestriction}
+                onChange={(e) => {
+                  ensureEditMode(formik);
+                  void formik.setFieldValue(`devices.${index}`, {
+                    ...device,
+                    [rebarKey]: e.target.value || undefined,
+                  });
+                }}
+              />
+            ),
+            override: "",
+          }),
+        );
+      }
+    }
   });
 
   return (

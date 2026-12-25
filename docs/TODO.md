@@ -3,6 +3,51 @@
 Open work for Incendio and Firecloud. Tick items off here when they ship and
 note the release.
 
+## Incus 7.7
+
+Gate every item on its API extension so 7.6 and older servers keep working.
+
+### Worth adding
+
+Released in 0.22-p20.
+
+- [x] **Direct Linux boot command line** (`kernel_boot`): `boot.kernel.cmdline`
+  in Boot settings (VMs only), plus disabling `boot.pxe` on profiles (Incus
+  ignores `boot.pxe` inherited from profiles).
+- [x] **IPAM allocation project** (`network_allocations_project`): use
+  `allocation.project || project` in `NetworkIPAM.tsx` so shared-network links
+  point to the network's own project.
+- [x] **Keep source VM paused on live migration**
+  (`instance_migration_keep_paused`): checkbox in cross-cluster live migration
+  sending `keep_paused: true`.
+- [x] **Custom volume URL backup import & server allowlist**
+  (`storage_volume_backup_import`): Local file / Remote URL toggle in custom
+  volume backup import plus `restricted.backups.servers` in project restrictions.
+- [x] **LVM non-thinpool snapshot chunk size**
+  (`storage_lvm_snapshot_chunk_size`): `volume.lvm.snapshots.chunk_size` on
+  LVM pools (when `lvm.use_thinpool=false`) and `lvm.snapshots.chunk_size` on
+  LVM / `lvmcluster` volumes.
+- [x] **Asymmetric private VLAN ingress** (`nic_bridged_vlan_ingress`):
+  `vlan.ingress` on `physical` networks and bridged NICs (plus bridged NIC
+  `vlan` and `security.mac_filtering`).
+- [x] **PCIe Resizable BAR** (`pci_rebar`): skip `<N>` placeholder keys in
+  `OtherDeviceForm.tsx` and expose BAR 0–5 (`rebar.0.size`–`rebar.5.size`) on
+  PCI and physical GPU devices for VMs.
+
+### Worth considering
+
+- [ ] **Routed NIC ACLs** (`nic_routed_acls`): pair with `network_type_routed`
+  in Incus 7.8.
+- [ ] **Shared OVN parent networks** (`network_ovn_parent_shared`): pair with
+  the open 7.5 `network_ovn_parent` item.
+
+### Nothing to do in the UI
+
+- `network_dns_domain_none`: `dns.domain`/`dns.search` are already free-form
+  inputs with metadata descriptions pulled from Incus.
+- `image_volume_size_hint`: image metadata property (no image property editor).
+- `events_target`: UI subscribes cluster-wide on `/1.0/events`.
+
 ## Incus 7.6
 
 Gate every item on its API extension so 7.5 and older servers keep working.

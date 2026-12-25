@@ -46,8 +46,10 @@ export interface LxdNicDevice {
   "boot.priority"?: string;
   // macvlan
   mode?: string;
-  // macvlan / sriov / ovn (nesting)
+  // macvlan / sriov / ovn (nesting) / bridge
   vlan?: string;
+  // bridge / physical (7.7)
+  "vlan.ingress"?: string;
   // sriov
   "security.trusted"?: string;
   failover?: string;
@@ -75,6 +77,7 @@ export interface LxdPhysicalGPUDevice {
   productid?: string;
   uid?: string;
   vendorid?: string;
+  [key: `rebar.${number}.size`]: string | undefined;
 }
 
 export interface LxdMdevGPUDevice {
@@ -150,6 +153,7 @@ export interface LxdPCIDevice {
   name: string;
   type: "pci";
   address: string;
+  [key: `rebar.${number}.size`]: string | undefined;
 }
 
 export interface LxdTPMDevice {

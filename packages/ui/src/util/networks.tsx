@@ -135,6 +135,7 @@ export const networkFormFieldToPayloadName: Record<
   security_acls: "security.acls",
   variant: "variant",
   vlan: "vlan",
+  vlan_ingress: "vlan.ingress",
   security_acls_default_egress: "security.acls.default.egress.action",
   security_acls_default_ingress: "security.acls.default.ingress.action",
 };

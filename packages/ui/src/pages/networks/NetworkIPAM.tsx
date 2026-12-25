@@ -107,7 +107,7 @@ const NetworkIPAM: FC = () => {
           content: (
             <NetworkRichChip
               networkName={allocation.network}
-              projectName={project}
+              projectName={allocation.project || project}
             />
           ),
           role: "cell",
